@@ -92,7 +92,15 @@ export default function App() {
 
   const [prefill, setPrefill] = useState<EnquiryPrefill>({});
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
-  const [showIntro, setShowIntro] = useState(!initialRoute.isAdmin && initialRoute.publicPage === 'home');
+  const [showIntro, setShowIntro] = useState(() => {
+    if (initialRoute.isAdmin || initialRoute.publicPage !== 'home') return false;
+    if (typeof window === 'undefined') return false;
+    try {
+      return !window.sessionStorage.getItem('vision_intro_seen');
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     const root = document.documentElement;

@@ -11,6 +11,16 @@ export function LogoIntro3D({onComplete}: LogoIntro3DProps) {
   const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
+    // If user already saw the intro in this session or prefers reduced motion, skip instantly
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage.getItem('vision_intro_seen')) {
+        onComplete();
+        return;
+      }
+    } catch {
+      // Ignore sessionStorage errors
+    }
+
     if (prefersReducedMotion) {
       onComplete();
       return;
@@ -18,11 +28,18 @@ export function LogoIntro3D({onComplete}: LogoIntro3DProps) {
 
     const exitTimer = window.setTimeout(() => {
       setExiting(true);
-    }, 1750);
+    }, 700);
 
     const doneTimer = window.setTimeout(() => {
+      try {
+        if (typeof window !== 'undefined') {
+          window.sessionStorage.setItem('vision_intro_seen', '1');
+        }
+      } catch {
+        // Ignore sessionStorage errors
+      }
       onComplete();
-    }, 2200);
+    }, 950);
 
     return () => {
       window.clearTimeout(exitTimer);
@@ -34,106 +51,70 @@ export function LogoIntro3D({onComplete}: LogoIntro3DProps) {
     return null;
   }
 
+  const handleSkip = () => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem('vision_intro_seen', '1');
+      }
+    } catch {
+      // Ignore
+    }
+    setExiting(true);
+    window.setTimeout(onComplete, 150);
+  };
+
   return (
     <AnimatePresence>
       {!exiting && (
         <motion.div
           key="vision-3d-intro"
           initial={{opacity: 1}}
-          exit={{opacity: 0, scale: 1.03}}
-          transition={{duration: 0.45, ease: [0.16, 1, 0.3, 1]}}
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-br from-[#F8FAFC] via-[#EFF6FF] to-[#FEF3C7] dark:from-[#060913] dark:via-[#0B1220] dark:to-[#161210] px-6 select-none print:hidden"
+          exit={{opacity: 0, scale: 1.02}}
+          transition={{duration: 0.25, ease: [0.16, 1, 0.3, 1]}}
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white/95 dark:bg-[#060913]/95 backdrop-blur-md px-6 select-none print:hidden"
           role="dialog"
           aria-label="Vision Academy Welcome Animation"
         >
           {/* Ambient Tri-Color Brand Halo */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute w-[360px] h-[360px] sm:w-[460px] sm:h-[460px] rounded-full bg-gradient-to-tr from-[#D41922]/20 via-[#F59E0B]/20 to-[#0EA5E9]/25 blur-3xl"
+            className="pointer-events-none absolute w-[300px] h-[300px] sm:w-[400px] sm:h-[400px] rounded-full bg-gradient-to-tr from-[#D41922]/15 via-[#F59E0B]/15 to-[#0EA5E9]/15 blur-2xl"
           />
 
           {/* Skip Intro Button */}
           <button
             type="button"
-            onClick={() => {
-              setExiting(true);
-              window.setTimeout(onComplete, 260);
-            }}
-            className="absolute top-5 right-5 px-4 py-2 rounded-xl text-xs font-semibold text-[#141B29] dark:text-slate-200 bg-white/85 dark:bg-slate-800/85 border border-slate-200 dark:border-slate-700 hover:border-[#D41922] dark:hover:border-[#F59E0B] transition-colors backdrop-blur-sm"
+            onClick={handleSkip}
+            className="absolute top-5 right-5 sm:top-7 sm:right-7 px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white bg-slate-100/90 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors shadow-2xs z-20"
           >
             Skip Intro
           </button>
 
-          {/* 3D Perspective Stage */}
-          <div
-            className="relative flex flex-col items-center text-center"
-            style={{perspective: '1200px'}}
+          {/* Central Logo Graphic */}
+          <motion.div
+            initial={{scale: 0.85, opacity: 0, y: 12}}
+            animate={{scale: 1, opacity: 1, y: 0}}
+            transition={{duration: 0.45, ease: [0.16, 1, 0.3, 1]}}
+            className="relative flex flex-col items-center text-center z-10"
           >
-            <motion.div
-              initial={{
-                opacity: 0,
-                scale: 0.72,
-                rotateY: -55,
-                rotateX: 18,
-                z: -160,
-              }}
-              animate={{
-                opacity: 1,
-                scale: 1,
-                rotateY: 0,
-                rotateX: 0,
-                z: 0,
-              }}
-              transition={{
-                duration: 0.95,
-                ease: [0.16, 1, 0.3, 1],
-              }}
-              style={{transformStyle: 'preserve-3d'}}
-              className="relative"
-            >
-              {/* Layered 3D Backplate Depth */}
-              <div
-                aria-hidden="true"
-                className="absolute -inset-3 rounded-3xl bg-gradient-to-br from-[#D41922]/25 via-[#F59E0B]/25 to-[#0EA5E9]/25 blur-md"
-                style={{transform: 'translateZ(-24px)'}}
-              />
-
-              <div className="relative rounded-3xl bg-white/95 dark:bg-white p-5 sm:p-7 shadow-2xl border border-white/80 ring-1 ring-slate-200/70">
-                <motion.img
-                  src={ACADEMY_INFO.logoPath}
-                  alt="Vision Academy Logo"
-                  initial={{rotateY: 22}}
-                  animate={{rotateY: 0}}
-                  transition={{duration: 1.05, ease: [0.16, 1, 0.3, 1]}}
-                  className="w-36 h-36 sm:w-44 sm:h-44 object-contain"
-                />
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{opacity: 0, y: 14}}
-              animate={{opacity: 1, y: 0}}
-              transition={{duration: 0.5, delay: 0.55, ease: [0.16, 1, 0.3, 1]}}
-              className="mt-7 space-y-1.5"
-            >
-              <p className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141B29] dark:text-white">
-                VISION ACADEMY
-              </p>
-              <p className="text-xs sm:text-sm font-semibold text-[#D41922] dark:text-amber-400">
-                {ACADEMY_INFO.locationDisplay} · NEET · JEE · KCET
-              </p>
-            </motion.div>
-
-            {/* Smooth Progress Hairline */}
-            <div className="mt-5 w-44 h-1 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
-              <motion.div
-                initial={{scaleX: 0}}
-                animate={{scaleX: 1}}
-                transition={{duration: 1.65, ease: 'easeInOut'}}
-                className="h-full w-full origin-left bg-gradient-to-r from-[#D41922] via-[#F59E0B] to-[#0EA5E9]"
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl sm:rounded-3xl bg-white dark:bg-white p-2.5 shadow-xl border border-slate-200/80 mb-4 flex items-center justify-center">
+              <img
+                src={ACADEMY_INFO.logoPath}
+                alt="Vision Academy Logo"
+                className="w-full h-full object-contain"
               />
             </div>
-          </div>
+
+            <h2 className="font-display font-black text-xl sm:text-2xl tracking-tight text-slate-900 dark:text-white">
+              VISION <span className="bg-gradient-to-r from-[#D41922] to-[#EA580C] bg-clip-text text-transparent">ACADEMY</span>
+            </h2>
+            <p className="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 mt-1 uppercase tracking-wider">
+              NEET · JEE · KCET Coaching
+            </p>
+            <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 mt-0.5">
+              Chitradurga, Karnataka
+            </p>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
