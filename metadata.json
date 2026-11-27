@@ -1,0 +1,8 @@
+{
+  "name": "Vision Academy – NEET, JEE & KCET Coaching",
+  "description": "Vision Academy offers 15 years of excellence in NEET, JEE, and KCET coaching with structured Long-Term and Crash Course programs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
