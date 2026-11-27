@@ -1,21 +1,63 @@
 /**
- * API & Backend Configuration for Vision Academy
+ * Centralized API Endpoints & Backend Configuration for Vision Academy
+ * Single source of truth for all frontend-to-backend communication.
  */
 
-export const BACKEND_URL = (
+// Production Render backend URL (can be overridden via environment variables)
+export const BACKEND_URL: string = (
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BACKEND_URL) ||
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ||
   'https://vision-academy-backend.onrender.com'
-).replace(/\/+$/, '').replace(/\/api$/, '');
+)
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
 
+// Common API Base URL
 export const API_BASE = `${BACKEND_URL}/api`;
 
 /**
- * Returns full API URL for a given path or relative endpoint.
+ * Common API Endpoints Dictionary
+ */
+export const API_ENDPOINTS = {
+  // Base & Health
+  base: API_BASE,
+  health: `${API_BASE}/health`,
+
+  // Public Academic Content
+  courses: `${API_BASE}/courses`,
+  programs: `${API_BASE}/programs`,
+  gallery: `${API_BASE}/gallery`,
+  admission: `${API_BASE}/admission`,
+
+  // Public User Authentication
+  authMe: `${API_BASE}/auth/me`,
+  authLogin: `${API_BASE}/auth/login`,
+  authSignup: `${API_BASE}/auth/signup`,
+  authLogout: `${API_BASE}/auth/logout`,
+
+  // Administrative Control
+  adminMe: `${API_BASE}/admin/me`,
+  adminLogin: `${API_BASE}/admin/login`,
+  adminLogout: `${API_BASE}/admin/logout`,
+  adminStats: `${API_BASE}/admin/stats`,
+  adminCourses: `${API_BASE}/admin/courses`,
+  adminPrograms: `${API_BASE}/admin/programs`,
+  adminGallery: `${API_BASE}/admin/gallery`,
+  adminAdmission: `${API_BASE}/admin/admission`,
+
+  // Cashfree PG Payments
+  paymentConfig: `${API_BASE}/payments/config`,
+  createOrder: `${API_BASE}/payments/cashfree/create-order`,
+  verifyPayment: `${API_BASE}/payments/cashfree/verify`,
+} as const;
+
+/**
+ * Normalizes any relative or absolute path into a complete backend endpoint URL.
  * Example: apiUrl('/courses') -> 'https://vision-academy-backend.onrender.com/api/courses'
  * Example: apiUrl('/api/courses') -> 'https://vision-academy-backend.onrender.com/api/courses'
  */
 export function apiUrl(endpoint: string): string {
+  if (!endpoint) return API_BASE;
   if (endpoint.startsWith('http://') || endpoint.startsWith('https://')) {
     return endpoint;
   }
@@ -27,4 +69,12 @@ export function apiUrl(endpoint: string): string {
     return `${BACKEND_URL}/api`;
   }
   return `${BACKEND_URL}/api${clean}`;
+}
+
+/**
+ * Standard HTTP Fetch helper with common endpoint routing pre-configured.
+ */
+export async function apiFetch(endpoint: string, init?: RequestInit): Promise<Response> {
+  const url = apiUrl(endpoint);
+  return fetch(url, init);
 }

@@ -1,3 +1,4 @@
+import {API_ENDPOINTS, apiFetch} from '../config/api';
 import {COURSES, GALLERY_ITEMS, PROGRAM_DETAILS} from '../data/academyData';
 import {CourseDetail, GalleryItem} from '../types';
 
@@ -14,7 +15,7 @@ export interface LiveProgramItem {
 
 export async function fetchLiveCourses(): Promise<CourseDetail[]> {
   try {
-    const res = await fetch('/api/courses');
+    const res = await apiFetch(API_ENDPOINTS.courses);
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.data)) {
@@ -46,7 +47,7 @@ export async function fetchLiveCourses(): Promise<CourseDetail[]> {
 
 export async function fetchLivePrograms(): Promise<LiveProgramItem[]> {
   try {
-    const res = await fetch('/api/programs');
+    const res = await apiFetch(API_ENDPOINTS.programs);
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.data)) {
@@ -87,8 +88,11 @@ export async function fetchLivePrograms(): Promise<LiveProgramItem[]> {
 
 export async function fetchLiveGallery(category?: string): Promise<GalleryItem[]> {
   try {
-    const url = category && category !== 'All' ? `/api/gallery?category=${encodeURIComponent(category)}` : '/api/gallery';
-    const res = await fetch(url);
+    const url =
+      category && category !== 'All'
+        ? `${API_ENDPOINTS.gallery}?category=${encodeURIComponent(category)}`
+        : API_ENDPOINTS.gallery;
+    const res = await apiFetch(url);
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.data)) {
@@ -110,7 +114,7 @@ export async function fetchLiveGallery(category?: string): Promise<GalleryItem[]
 
 export async function fetchLiveAdmission(): Promise<any | null> {
   try {
-    const res = await fetch('/api/admission');
+    const res = await apiFetch(API_ENDPOINTS.admission);
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.data) && data.data.length > 0) {
