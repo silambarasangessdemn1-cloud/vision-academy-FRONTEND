@@ -41,7 +41,7 @@ export default defineConfig(() => {
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
       proxy: {
         '/api': {
-          target: process.env.BACKEND_URL || 'http://localhost:5001',
+          target: process.env.BACKEND_URL || 'https://vision-academy-backend.onrender.com',
           changeOrigin: true,
           secure: false,
         },
