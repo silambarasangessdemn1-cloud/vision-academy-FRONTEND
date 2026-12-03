@@ -3,14 +3,62 @@
  * Single source of truth for all frontend-to-backend communication.
  */
 
-// Production Render backend URL (can be overridden via environment variables)
-export const BACKEND_URL: string = (
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BACKEND_URL) ||
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ||
-  'https://vision-academy-backend.onrender.com'
-)
-  .replace(/\/+$/, '')
-  .replace(/\/api$/, '');
+export const BACKEND_PRESETS = {
+  local: 'http://localhost:3000',
+  localBackend: 'http://localhost:5001',
+  production: 'https://vision-academy-backend.onrender.com',
+} as const;
+
+export type BackendTarget = keyof typeof BACKEND_PRESETS | 'env';
+
+/**
+ * Manual backend switch:
+ * - 'env'          -> reads VITE_BACKEND_URL / VITE_API_URL from .env
+ * - 'local'        -> forces http://localhost:3000 (integrated server.ts)
+ * - 'localBackend' -> forces http://localhost:5001 (standalone backend/server.js)
+ * - 'production'   -> forces https://vision-academy-backend.onrender.com
+ */
+export const MANUAL_BACKEND_TARGET: BackendTarget = 'env';
+
+/**
+ * Optional manual URL override (set a URL here to bypass .env and presets completely).
+ * Example: 'http://localhost:5001' or 'https://vision-academy-backend.onrender.com'
+ */
+export const MANUAL_BACKEND_URL = '';
+
+function normalizeBaseUrl(url: string): string {
+  return url.trim().replace(/\/+$/, '').replace(/\/api$/, '');
+}
+
+function resolveBackendUrl(): string {
+  if (MANUAL_BACKEND_URL.trim()) {
+    return normalizeBaseUrl(MANUAL_BACKEND_URL);
+  }
+
+  if (MANUAL_BACKEND_TARGET !== 'env') {
+    return normalizeBaseUrl(BACKEND_PRESETS[MANUAL_BACKEND_TARGET]);
+  }
+
+  const envUrl =
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BACKEND_URL) ||
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL);
+
+  if (envUrl) {
+    return normalizeBaseUrl(envUrl);
+  }
+
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
+    return normalizeBaseUrl(window.location.origin);
+  }
+
+  return BACKEND_PRESETS.production;
+}
+
+// Active Backend Base URL
+export const BACKEND_URL: string = resolveBackendUrl();
 
 // Common API Base URL
 export const API_BASE = `${BACKEND_URL}/api`;
@@ -35,6 +83,9 @@ export const API_ENDPOINTS = {
   authSignup: `${API_BASE}/auth/signup`,
   authLogout: `${API_BASE}/auth/logout`,
 
+  // Course Registrations
+  registrations: `${API_BASE}/registrations`,
+
   // Administrative Control
   adminMe: `${API_BASE}/admin/me`,
   adminLogin: `${API_BASE}/admin/login`,
@@ -44,6 +95,7 @@ export const API_ENDPOINTS = {
   adminPrograms: `${API_BASE}/admin/programs`,
   adminGallery: `${API_BASE}/admin/gallery`,
   adminAdmission: `${API_BASE}/admin/admission`,
+  adminRegistrations: `${API_BASE}/admin/registrations`,
 
   // Cashfree PG Payments
   paymentConfig: `${API_BASE}/payments/config`,

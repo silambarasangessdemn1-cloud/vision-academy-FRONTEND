@@ -9,11 +9,14 @@ import {
   Copy,
   Download,
   Lock,
+  LogIn,
   MessageCircle,
   Phone,
   Printer,
   ShieldCheck,
+  UserPlus,
 } from 'lucide-react';
+import {useAuth} from '../context/AuthContext';
 import {
   ACADEMY_INFO,
   COURSES,
@@ -83,6 +86,7 @@ function loadExternalScript(src: string): Promise<void> {
 }
 
 export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProps) {
+  const {user, token, isLoading: isAuthLoading, openAuthModal} = useAuth();
   const [stage, setStage] = useState<'application' | 'payment'>('application');
 
   const [studentName, setStudentName] = useState('');
@@ -96,10 +100,13 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
   const [paymentType, setPaymentType] = useState<PaymentType>('Seat Registration');
 
   const [errors, setErrors] = useState<AdmissionErrors>({});
+  const [registrationId, setRegistrationId] = useState<string | null>(null);
+  const [isSubmittingApplication, setIsSubmittingApplication] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [isInitiating, setIsInitiating] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [sandboxOrder, setSandboxOrder] = useState<PendingSandboxOrder | null>(null);
+  const [cashfreeConfigured, setCashfreeConfigured] = useState<boolean | null>(null);
 
   const [receipt, setReceipt] = useState<AdmissionReceipt | null>(() => {
     try {
@@ -121,6 +128,33 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
   useEffect(() => {
     if (initialProgram) setProgram(initialProgram);
   }, [initialProgram]);
+
+  useEffect(() => {
+    if (user) {
+      setStudentName((prev) => prev || user.name || '');
+      setParentPhone((prev) => prev || user.phone || '');
+    } else {
+      setStage('application');
+      setSandboxOrder(null);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/payments/config')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: {cashfreeConfigured?: boolean} | null) => {
+        if (!cancelled && data && typeof data.cashfreeConfigured === 'boolean') {
+          setCashfreeConfigured(data.cashfreeConfigured);
+        }
+      })
+      .catch(() => {
+        // Ignore config check errors
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!receipt) {
@@ -184,8 +218,12 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
     return next;
   };
 
-  const handleProceedToPaymentStage = (event: FormEvent) => {
+  const handleProceedToPaymentStage = async (event: FormEvent) => {
     event.preventDefault();
+    if (!user || !token) {
+      openAuthModal('login');
+      return;
+    }
     setPaymentError(null);
     const validationErrors = validateForm();
     if (Object.keys(validationErrors).length > 0) {
@@ -193,6 +231,38 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
       return;
     }
     setErrors({});
+    setIsSubmittingApplication(true);
+    try {
+      const endpoint = registrationId
+        ? `/api/registrations/${encodeURIComponent(registrationId)}`
+        : '/api/registrations';
+      const method = registrationId ? 'PUT' : 'POST';
+      const res = await fetch(endpoint, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          ...studentPayload,
+          totalCourseFee,
+        }),
+      });
+      if (res.status === 401) {
+        openAuthModal('login');
+        return;
+      }
+      if (res.ok) {
+        const result = (await res.json()) as {data?: {_id?: string}};
+        if (result.data?._id) {
+          setRegistrationId(result.data._id);
+        }
+      }
+    } catch (err) {
+      console.warn('[Admission] Could not sync registration to backend:', err);
+    } finally {
+      setIsSubmittingApplication(false);
+    }
     setStage('payment');
     window.scrollTo({top: 0, behavior: 'smooth'});
   };
@@ -213,11 +283,22 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
   };
 
   const handleCashfreeFlow = async () => {
+    if (!user || !token) {
+      openAuthModal('login');
+      throw new Error('Please sign in to your student account before applying.');
+    }
     const createRes = await fetch('/api/payments/cashfree/create-order', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify(studentPayload),
     });
+    if (createRes.status === 401) {
+      openAuthModal('login');
+      throw new Error('Session expired. Please sign in again to continue.');
+    }
     const orderData = (await createRes.json()) as {
       mode: 'live' | 'sandbox';
       orderId: string;
@@ -250,10 +331,14 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
       setIsVerifying(true);
       const verifyRes = await fetch('/api/payments/cashfree/verify', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           mode: 'live',
           orderId: orderData.orderId,
+          registrationId,
           studentDetails: studentPayload,
           paymentMethod: 'UPI',
         }),
@@ -294,16 +379,24 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
 
   const handleSandboxConfirm = async (method: PaymentMethod) => {
     if (!sandboxOrder) return;
+    if (!user || !token) {
+      openAuthModal('login');
+      return;
+    }
     setIsVerifying(true);
     setPaymentError(null);
 
     try {
       const verifyRes = await fetch('/api/payments/cashfree/verify', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           mode: 'sandbox',
           orderId: sandboxOrder.orderId,
+          registrationId,
           studentDetails: studentPayload,
           paymentMethod: method,
         }),
@@ -334,6 +427,7 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
       // Ignore storage errors
     }
     setReceipt(null);
+    setRegistrationId(null);
     setReceiptPngUrl(null);
     setReceiptBlob(null);
     setShareStatusMessage(null);
@@ -429,6 +523,92 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
         : `Receipt image downloaded (${filename}). Click "Open WhatsApp Chat" below and attach the downloaded receipt image.`,
     );
   };
+
+  if (isAuthLoading) {
+    return (
+      <div className="bg-white dark:bg-[#090D16] py-20 transition-colors duration-200">
+        <div className="max-w-md mx-auto px-4 text-center">
+          <div className="w-10 h-10 mx-auto rounded-full border-4 border-slate-200 dark:border-slate-700 border-t-[#D41922] animate-spin" />
+          <p className="mt-4 text-sm font-medium text-slate-600 dark:text-slate-300">
+            Checking your student session...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user || !token) {
+    return (
+      <div className="bg-white dark:bg-[#090D16] transition-colors duration-200">
+        <section className="border-b border-slate-100 dark:border-slate-800 bg-gradient-to-b from-amber-50/45 via-sky-50/30 to-white dark:from-[#12192B] dark:via-[#0D1322] dark:to-[#090D16] py-12 lg:py-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <p className="text-xs font-semibold tracking-wide text-[#D41922] dark:text-amber-400">
+              Admissions Open · {ACADEMY_INFO.locationDisplay}
+              <span aria-hidden="true" className="mx-2 text-slate-300 dark:text-slate-600">
+                ·
+              </span>
+              NEET · JEE · KCET
+            </p>
+            <AnimatedHeading
+              as="h1"
+              immediate
+              withAccentBar
+              className="mt-2 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#141B29] dark:text-white tracking-tight"
+            >
+              Online Admission Application
+            </AnimatedHeading>
+          </div>
+        </section>
+
+        <section className="py-12 lg:py-16">
+          <div className="max-w-xl mx-auto px-4 sm:px-6">
+            <AnimatedCard hoverLift={false}>
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 sm:p-8 shadow-sm text-center">
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 flex items-center justify-center text-[#D41922] dark:text-red-400">
+                  <Lock className="w-7 h-7" aria-hidden="true" />
+                </div>
+
+                <h2 className="mt-5 font-display text-2xl font-extrabold text-[#141B29] dark:text-white">
+                  Sign In Required to Apply
+                </h2>
+                <p className="mt-2.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Please sign in to your student account before applying for a course. If you are
+                  new to Vision Academy, create a student account in seconds to proceed with your
+                  application.
+                </p>
+
+                <div className="mt-5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <span>Selected:</span>
+                  <span className="text-[#D41922] dark:text-amber-400">
+                    {course} · {program}
+                  </span>
+                </div>
+
+                <div className="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal('login')}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#B91C1C] via-[#D41922] to-[#EA580C] hover:brightness-110 shadow-sm transition-all"
+                  >
+                    <LogIn className="w-4 h-4" aria-hidden="true" />
+                    <span>Sign In to Apply</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal('signup')}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-[#141B29] dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-[#D41922] dark:hover:border-amber-400 transition-colors"
+                  >
+                    <UserPlus className="w-4 h-4" aria-hidden="true" />
+                    <span>Create Student Account</span>
+                  </button>
+                </div>
+              </div>
+            </AnimatedCard>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   if (receipt) {
     const automatedConfirmationText = `Admission & Payment Confirmed — Thank you, ${receipt.studentName}! Your application for ${receipt.course} (${receipt.program}) at ${ACADEMY_INFO.name} (${ACADEMY_INFO.locationDisplay}) has been successfully registered.\n\nApplication / Reference Number: ${receipt.admissionId}\nPayment Transaction ID: ${receipt.transactionId} (Order: ${receipt.orderId})\nAmount Paid: ${formatINR(receipt.amountPaid)} (${receipt.paymentMethod})\nInstitution Contact: ${ACADEMY_INFO.name}, ${ACADEMY_INFO.locationDisplay} · Phone/WhatsApp: ${ACADEMY_INFO.phoneDisplay} · Email: ${ACADEMY_INFO.email}`;
@@ -948,9 +1128,14 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
                     </p>
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#B91C1C] via-[#D41922] to-[#EA580C] hover:brightness-110 transition-all shadow-sm whitespace-nowrap"
+                      disabled={isSubmittingApplication}
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#B91C1C] via-[#D41922] to-[#EA580C] hover:brightness-110 disabled:opacity-70 transition-all shadow-sm whitespace-nowrap"
                     >
-                      <span>Continue to Fee Details &amp; Payment</span>
+                      <span>
+                        {isSubmittingApplication
+                          ? 'Saving Application...'
+                          : 'Continue to Fee Details & Payment'}
+                      </span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
@@ -1065,12 +1250,20 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
                     <span className="font-display text-base font-bold text-[#4C1D95] dark:text-violet-300">
                       Cashfree Payments
                     </span>
-                    <span className="text-xs font-semibold text-[#6D28D9] dark:text-violet-400">
-                      Verified Gateway
+                    <span
+                      className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                        cashfreeConfigured === false
+                          ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                          : 'text-[#6D28D9] dark:text-violet-400'
+                      }`}
+                    >
+                      {cashfreeConfigured === false ? 'Sandbox Checkout' : 'Verified Gateway'}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                    Instant UPI QR (GPay, PhonePe, Paytm) · Debit/Credit Cards · Major Indian NetBanking
+                    {cashfreeConfigured === false
+                      ? 'Built-in Sandbox Checkout is active until Cashfree API keys are configured in the backend.'
+                      : 'Instant UPI QR (GPay, PhonePe, Paytm) · Debit/Credit Cards · Major Indian NetBanking'}
                   </p>
                 </div>
 

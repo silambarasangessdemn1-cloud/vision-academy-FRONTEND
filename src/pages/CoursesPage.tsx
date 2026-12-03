@@ -2,7 +2,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {motion} from 'motion/react';
 import type {ColDef, ICellRendererParams} from 'ag-grid-community';
 import {ArrowRight, BookOpen, CheckCircle2} from 'lucide-react';
-import {COURSES} from '../data/academyData';
+import {COURSES, formatINR} from '../data/academyData';
 import {CourseDetail, CourseOption, EnquiryPrefill, PageId, ProgramOption} from '../types';
 import {fetchLiveCourses} from '../services/apiService';
 import {AcademyDataGrid} from '../components/AcademyDataGrid';
@@ -134,6 +134,20 @@ export function CoursesPage({initialCourse, onNavigate}: CoursesPageProps) {
         flex: 1.5,
       },
       {
+        headerName: 'Course Fee',
+        field: 'track',
+        maxWidth: 135,
+        cellClass: 'font-mono font-bold',
+        valueGetter: (params) => {
+          const row = params.data;
+          if (!row) return '';
+          const matched = coursesList.find((c) => c.id === row.course);
+          if (!matched) return '';
+          const fee = row.track === 'Crash Course' ? matched.feeCrash : matched.feeLongTerm;
+          return formatINR(fee);
+        },
+      },
+      {
         headerName: 'Admission',
         field: 'course',
         sortable: false,
@@ -156,7 +170,7 @@ export function CoursesPage({initialCourse, onNavigate}: CoursesPageProps) {
         },
       },
     ],
-    [onNavigate],
+    [coursesList, onNavigate],
   );
 
   return (
@@ -247,13 +261,21 @@ export function CoursesPage({initialCourse, onNavigate}: CoursesPageProps) {
                       }`}
                     >
                       <div>
-                        <p className={`text-xs font-semibold tracking-wide ${course.accentText}`}>
-                          {course.number}
-                          <span aria-hidden="true" className="mx-2 text-slate-300 dark:text-slate-600">
-                            /
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className={`text-xs font-semibold tracking-wide ${course.accentText}`}>
+                            {course.number}
+                            <span aria-hidden="true" className="mx-2 text-slate-300 dark:text-slate-600">
+                              /
+                            </span>
+                            {course.subjects.join(' · ')}
+                          </p>
+                          <span
+                            className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-bold tabular-nums ${course.accentBg} ${course.accentText}`}
+                          >
+                            {formatINR(Math.min(course.feeCrash, course.feeLongTerm))} –{' '}
+                            {formatINR(Math.max(course.feeCrash, course.feeLongTerm))}
                           </span>
-                          {course.subjects.join(' · ')}
-                        </p>
+                        </div>
 
                         <h2 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-[#141B29] dark:text-white">
                           {course.title} — {course.subtitle}
@@ -263,17 +285,45 @@ export function CoursesPage({initialCourse, onNavigate}: CoursesPageProps) {
                           {course.description}
                         </p>
 
-                        <div className="mt-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 p-4 flex items-start gap-3">
-                          <BookOpen
-                            className={`w-4 h-4 mt-0.5 shrink-0 ${course.accentText}`}
-                            aria-hidden="true"
-                          />
-                          <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                            <span className="font-semibold text-[#141B29] dark:text-white">
-                              Included Resources:
-                            </span>{' '}
-                            {course.feeIncludes.join(' · ')}. Fee details are shared during the
-                            online admission application stage.
+                        <div className="mt-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 p-4 space-y-3">
+                          <div className="grid grid-cols-3 gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-800">
+                            <div>
+                              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                Crash Course
+                              </p>
+                              <p className="mt-0.5 font-mono text-sm sm:text-base font-extrabold text-[#141B29] dark:text-white tabular-nums">
+                                {formatINR(course.feeCrash)}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                Long-Term
+                              </p>
+                              <p className="mt-0.5 font-mono text-sm sm:text-base font-extrabold text-[#141B29] dark:text-white tabular-nums">
+                                {formatINR(course.feeLongTerm)}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                Seat Deposit
+                              </p>
+                              <p className={`mt-0.5 font-mono text-sm sm:text-base font-extrabold tabular-nums ${course.accentText}`}>
+                                {formatINR(course.registrationFee)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-start gap-2.5">
+                            <BookOpen
+                              className={`w-4 h-4 mt-0.5 shrink-0 ${course.accentText}`}
+                              aria-hidden="true"
+                            />
+                            <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                              <span className="font-semibold text-[#141B29] dark:text-white">
+                                Included Resources:
+                              </span>{' '}
+                              {course.feeIncludes.join(' · ')}.
+                            </div>
                           </div>
                         </div>
 

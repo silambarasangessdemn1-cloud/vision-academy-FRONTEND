@@ -6,7 +6,7 @@ import {Footer} from './components/Footer';
 import {LogoIntro3D} from './components/LogoIntro3D';
 import {Navbar} from './components/Navbar';
 import {WhatsAppFloat} from './components/WhatsAppFloat';
-import {AuthProvider} from './context/AuthContext';
+import {AuthProvider, useAuth} from './context/AuthContext';
 import {AdminAuthProvider} from './admin/context/AdminAuthContext';
 import {AdminRouter} from './admin/AdminRouter';
 import {PAGE_SEO} from './data/academyData';
@@ -85,6 +85,17 @@ function getInitialTheme(): ThemeMode {
 }
 
 export default function App() {
+  return (
+    <AuthProvider>
+      <MotionConfig reducedMotion="user">
+        <AppContent />
+      </MotionConfig>
+    </AuthProvider>
+  );
+}
+
+function AppContent() {
+  const {user, token, openAuthModal} = useAuth();
   const initialRoute = parseRoute();
   const [isAdminMode, setIsAdminMode] = useState<boolean>(initialRoute.isAdmin);
   const [adminPath, setAdminPath] = useState<string>(initialRoute.adminPath);
@@ -135,6 +146,10 @@ export default function App() {
       setPrefill({});
     }
 
+    if (page === 'admission' && (!user || !token)) {
+      openAuthModal('login');
+    }
+
     if (typeof window !== 'undefined') {
       const cleanPath = page === 'home' ? '/' : `/${page}`;
       if (window.location.pathname !== cleanPath || window.location.hash) {
@@ -142,7 +157,7 @@ export default function App() {
       }
       window.scrollTo({top: 0, behavior: 'smooth'});
     }
-  }, []);
+  }, [user, token, openAuthModal]);
 
   // Production-grade clean admin navigation
   const navigateAdmin = useCallback((path: string) => {
@@ -191,79 +206,77 @@ export default function App() {
   }, [currentPage, isAdminMode]);
 
   return (
-    <AuthProvider>
-      <MotionConfig reducedMotion="user">
-        {/* Render Admin Panel when on /admin/* */}
-        {isAdminMode ? (
-          <AdminAuthProvider>
-            <AdminRouter
-              currentPath={adminPath}
-              onNavigateAdmin={navigateAdmin}
-              onNavigatePublic={() => navigate('home')}
-              theme={theme}
-              onToggleTheme={toggleTheme}
-            />
-          </AdminAuthProvider>
-        ) : (
-          /* Render Public Website */
-          <div className="min-h-screen flex flex-col bg-white dark:bg-[#090D16] text-[#141B29] dark:text-slate-100 transition-colors duration-200">
-            {showIntro && <LogoIntro3D onComplete={() => setShowIntro(false)} />}
+    <>
+      {/* Render Admin Panel when on /admin/* */}
+      {isAdminMode ? (
+        <AdminAuthProvider>
+          <AdminRouter
+            currentPath={adminPath}
+            onNavigateAdmin={navigateAdmin}
+            onNavigatePublic={() => navigate('home')}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+          />
+        </AdminAuthProvider>
+      ) : (
+        /* Render Public Website */
+        <div className="min-h-screen flex flex-col bg-white dark:bg-[#090D16] text-[#141B29] dark:text-slate-100 transition-colors duration-200">
+          {showIntro && <LogoIntro3D onComplete={() => setShowIntro(false)} />}
 
-            <Navbar
-              currentPage={currentPage}
-              theme={theme}
-              onToggleTheme={toggleTheme}
-              onNavigate={navigate}
-            />
+          <Navbar
+            currentPage={currentPage}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onNavigate={navigate}
+          />
 
-            <main className="flex-1">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentPage}
-                  initial={{opacity: 0}}
-                  animate={{opacity: 1}}
-                  exit={{opacity: 0}}
-                  transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                >
-                  {currentPage === 'home' && <HomePage onNavigate={navigate} />}
-                  {currentPage === 'about' && <AboutPage onNavigate={navigate} />}
-                  {currentPage === 'courses' && (
-                    <CoursesPage initialCourse={prefill.course} onNavigate={navigate} />
-                  )}
-                  {currentPage === 'programs' && (
-                    <ProgramsPage
-                      initialCourse={prefill.course}
-                      initialProgram={prefill.program}
-                      onNavigate={navigate}
-                    />
-                  )}
-                  {currentPage === 'gallery' && <GalleryPage />}
-                  {currentPage === 'admission' && (
-                    <AdmissionPage
-                      initialCourse={prefill.course}
-                      initialProgram={prefill.program}
-                    />
-                  )}
-                  {currentPage === 'contact' && (
-                    <ContactPage
-                      initialCourse={prefill.course}
-                      initialProgram={prefill.program}
-                    />
-                  )}
+          <main className="flex-1">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentPage}
+                initial={{opacity: 0}}
+                animate={{opacity: 1}}
+                exit={{opacity: 0}}
+                transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+              >
+                {currentPage === 'home' && <HomePage onNavigate={navigate} />}
+                {currentPage === 'about' && <AboutPage onNavigate={navigate} />}
+                {currentPage === 'courses' && (
+                  <CoursesPage initialCourse={prefill.course} onNavigate={navigate} />
+                )}
+                {currentPage === 'programs' && (
+                  <ProgramsPage
+                    initialCourse={prefill.course}
+                    initialProgram={prefill.program}
+                    onNavigate={navigate}
+                  />
+                )}
+                {currentPage === 'gallery' && <GalleryPage />}
+                {currentPage === 'admission' && (
+                  <AdmissionPage
+                    initialCourse={prefill.course}
+                    initialProgram={prefill.program}
+                  />
+                )}
+                {currentPage === 'contact' && (
+                  <ContactPage
+                    initialCourse={prefill.course}
+                    initialProgram={prefill.program}
+                  />
+                )}
 
-                  {currentPage !== 'admission' && (
-                    <AdmissionBannerSection onNavigate={navigate} />
-                  )}
-                </motion.div>
-              </AnimatePresence>
-            </main>
+                {currentPage !== 'admission' && (
+                  <AdmissionBannerSection onNavigate={navigate} />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </main>
 
-            <Footer onNavigate={navigate} onNavigateAdmin={navigateAdmin} />
-            <WhatsAppFloat />
-            <AuthModal />
-          </div>
-        )}
-      </MotionConfig>
-    </AuthProvider>
+          <Footer onNavigate={navigate} onNavigateAdmin={navigateAdmin} />
+          <WhatsAppFloat />
+          <AuthModal />
+        </div>
+      )}
+    </>
   );
 }

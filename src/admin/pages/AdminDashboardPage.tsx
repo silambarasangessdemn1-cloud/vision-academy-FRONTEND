@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   BookOpen,
   CheckCircle2,
+  ClipboardList,
   Clock,
   Database,
   ExternalLink,
@@ -22,6 +23,7 @@ interface StatsData {
   gallery: number;
   admissions: number;
   users: number;
+  registrations?: number;
 }
 
 interface ActivityItem {
@@ -44,6 +46,7 @@ export function AdminDashboardPage({onNavigateAdmin}: AdminDashboardPageProps) {
     gallery: 6,
     admissions: 1,
     users: 0,
+    registrations: 0,
   });
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,6 +77,14 @@ export function AdminDashboardPage({onNavigateAdmin}: AdminDashboardPageProps) {
   }, [adminToken]);
 
   const statCards = [
+    {
+      title: 'Course Registrations',
+      value: stats.registrations ?? 0,
+      subtitle: 'Student Applications',
+      icon: ClipboardList,
+      color: 'from-emerald-500 to-teal-600',
+      path: '/admin/registrations',
+    },
     {
       title: 'Total Courses',
       value: stats.courses,
@@ -127,8 +138,17 @@ export function AdminDashboardPage({onNavigateAdmin}: AdminDashboardPageProps) {
           <div className="pt-2 flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => onNavigateAdmin('/admin/courses/add')}
+              onClick={() => onNavigateAdmin('/admin/registrations')}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#B91C1C] via-[#D41922] to-[#EA580C] hover:brightness-110 shadow-sm"
+            >
+              <ClipboardList className="w-3.5 h-3.5" />
+              <span>View Course Register List</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigateAdmin('/admin/courses/add')}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-200 bg-white/10 hover:bg-white/20 border border-white/10"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add New Course</span>
@@ -146,8 +166,8 @@ export function AdminDashboardPage({onNavigateAdmin}: AdminDashboardPageProps) {
         </div>
       </div>
 
-      {/* 4 Primary Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+      {/* 5 Primary Stat Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-5">
         {statCards.map((card) => {
           const Icon = card.icon;
           return (

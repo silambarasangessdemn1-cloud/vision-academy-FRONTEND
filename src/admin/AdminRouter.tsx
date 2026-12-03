@@ -8,6 +8,7 @@ import {AdminProgramsPage} from './pages/AdminProgramsPage';
 import {AdminProgramFormPage} from './pages/AdminProgramFormPage';
 import {AdminGalleryPage} from './pages/AdminGalleryPage';
 import {AdminAdmissionPage} from './pages/AdminAdmissionPage';
+import {AdminRegistrationsPage} from './pages/AdminRegistrationsPage';
 import {ThemeMode} from '../types';
 
 interface AdminRouterProps {
@@ -96,6 +97,8 @@ export function AdminRouter({
     content = <AdminGalleryPage />;
   } else if (currentPath === '/admin/admission') {
     content = <AdminAdmissionPage />;
+  } else if (currentPath === '/admin/registrations') {
+    content = <AdminRegistrationsPage />;
   } else {
     // Default fallback to dashboard
     content = <AdminDashboardPage onNavigateAdmin={onNavigateAdmin} />;

@@ -5,19 +5,27 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import express, {type Request, type Response} from 'express';
 // @ts-ignore
-import {connectDB} from './backend/config/db.js';
+import {connectDB} from '../backend/config/db.js';
 // @ts-ignore
-import authRoutes from './backend/routes/authRoutes.js';
+import authRoutes from '../backend/routes/authRoutes.js';
 // @ts-ignore
-import adminRoutes from './backend/routes/adminRoutes.js';
+import adminRoutes from '../backend/routes/adminRoutes.js';
 // @ts-ignore
-import courseRoutes from './backend/routes/courseRoutes.js';
+import courseRoutes from '../backend/routes/courseRoutes.js';
 // @ts-ignore
-import programRoutes from './backend/routes/programRoutes.js';
+import programRoutes from '../backend/routes/programRoutes.js';
 // @ts-ignore
-import galleryRoutes from './backend/routes/galleryRoutes.js';
+import galleryRoutes from '../backend/routes/galleryRoutes.js';
 // @ts-ignore
-import admissionRoutes from './backend/routes/admissionRoutes.js';
+import admissionRoutes from '../backend/routes/admissionRoutes.js';
+// @ts-ignore
+import registrationRoutes from '../backend/routes/registrationRoutes.js';
+// @ts-ignore
+import {upsertPaidRegistrationFromReceipt} from '../backend/controllers/registrationController.js';
+// @ts-ignore
+import {protectUser} from '../backend/middleware/authMiddleware.js';
+// @ts-ignore
+import {errorHandler, notFound} from '../backend/middleware/errorHandler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -50,6 +58,17 @@ function generateAdmissionId(): string {
 
 async function startServer() {
   const app = express();
+  app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
+    res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    res.header('Access-Control-Allow-Credentials', 'true');
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  });
   app.use(express.json({limit: '20mb'}));
   app.use(express.urlencoded({extended: true, limit: '20mb'}));
 
@@ -63,6 +82,7 @@ async function startServer() {
   app.use('/api/programs', programRoutes);
   app.use('/api/gallery', galleryRoutes);
   app.use('/api/admission', admissionRoutes);
+  app.use('/api/registrations', registrationRoutes);
 
   // Cashfree Gateway availability check (never exposes secrets)
   app.get('/api/payments/config', (_req: Request, res: Response) => {
@@ -76,7 +96,7 @@ async function startServer() {
   });
 
   // Cashfree: Create Order (PG API v2023-08-01)
-  app.post('/api/payments/cashfree/create-order', async (req: Request, res: Response) => {
+  app.post('/api/payments/cashfree/create-order', protectUser, async (req: Request, res: Response) => {
     try {
       const {studentName, parentName, parentPhone, email, course, program, paymentType} =
         req.body ?? {};
@@ -164,9 +184,9 @@ async function startServer() {
   });
 
   // Cashfree: Verify Order Status
-  app.post('/api/payments/cashfree/verify', async (req: Request, res: Response) => {
+  app.post('/api/payments/cashfree/verify', protectUser, async (req: Request, res: Response) => {
     try {
-      const {mode, orderId, studentDetails, paymentMethod} = req.body ?? {};
+      const {mode, orderId, studentDetails, paymentMethod, registrationId} = req.body ?? {};
       const fees = computeAuthoritativeFees(
         studentDetails?.course,
         studentDetails?.program,
@@ -211,36 +231,48 @@ async function startServer() {
         }
       }
 
+      const receipt = {
+        admissionId: generateAdmissionId(),
+        orderId: String(orderId),
+        transactionId,
+        gateway: 'cashfree',
+        paymentMode: mode === 'live' && appId && secretKey ? 'live' : 'sandbox',
+        studentName: String(studentDetails.studentName),
+        parentName: String(studentDetails.parentName),
+        parentPhone: String(studentDetails.parentPhone),
+        email: String(studentDetails.email),
+        currentClass: String(studentDetails.currentClass),
+        course: studentDetails.course,
+        program: studentDetails.program,
+        paymentType: studentDetails.paymentType,
+        paymentMethod: paymentMethod || 'UPI',
+        amountPaid: fees.amountPayable,
+        totalCourseFee: fees.totalCourseFee,
+        paidAt: new Date().toLocaleString('en-IN', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }),
+      };
+
+      try {
+        await upsertPaidRegistrationFromReceipt({registrationId, receipt});
+      } catch (persistErr) {
+        console.warn('Could not persist paid registration:', persistErr);
+      }
+
       res.json({
         verified: true,
-        receipt: {
-          admissionId: generateAdmissionId(),
-          orderId: String(orderId),
-          transactionId,
-          gateway: 'cashfree',
-          paymentMode: mode === 'live' && appId && secretKey ? 'live' : 'sandbox',
-          studentName: String(studentDetails.studentName),
-          parentName: String(studentDetails.parentName),
-          parentPhone: String(studentDetails.parentPhone),
-          email: String(studentDetails.email),
-          currentClass: String(studentDetails.currentClass),
-          course: studentDetails.course,
-          program: studentDetails.program,
-          paymentType: studentDetails.paymentType,
-          paymentMethod: paymentMethod || 'UPI',
-          amountPaid: fees.amountPayable,
-          totalCourseFee: fees.totalCourseFee,
-          paidAt: new Date().toLocaleString('en-IN', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-          }),
-        },
+        receipt,
       });
     } catch (err) {
       console.error('Cashfree verify error:', err);
       res.status(500).json({error: 'Unable to verify Cashfree payment.'});
     }
   });
+
+  // Handle unmatched /api routes directly so they do not fall through to Vite proxy or SPA HTML
+  app.use('/api', notFound);
+  app.use('/api', errorHandler);
 
   if (process.env.NODE_ENV !== 'production') {
     const {createServer} = await import('vite');
