@@ -110,6 +110,10 @@ async function startServer() {
       const appId = process.env.CASHFREE_APP_ID;
       const secretKey = process.env.CASHFREE_SECRET_KEY;
       const cfEnv = process.env.CASHFREE_ENV === 'production' ? 'production' : 'sandbox';
+      const programSlug = program === 'Crash Course' ? 'CRASH' : 'LONGTERM';
+      const planSlug = paymentType === 'Seat Registration' ? 'REG' : 'FULL';
+      const productId = `VA-${course}-${programSlug}-${planSlug}`;
+      const productName = `${course} ${program} Coaching (${paymentType})`;
 
       if (appId && secretKey) {
         const baseUrl =
@@ -136,7 +140,28 @@ async function startServer() {
               customer_email: String(email),
               customer_phone: cleanPhone || '8792418789',
             },
-            order_note: `${course} ${program} (${paymentType}) - Parent: ${parentName || ''}`,
+            order_note: `[${productId}] ${productName} - Parent: ${parentName || ''}`,
+            order_tags: {
+              product_id: productId,
+              product_name: productName,
+              course: String(course),
+              program: String(program),
+              payment_type: String(paymentType),
+              student_name: String(studentName),
+            },
+            cart_details: {
+              cart_items: [
+                {
+                  item_id: productId,
+                  item_name: productName,
+                  item_description: `Vision Academy ${course} ${program} admission fee`,
+                  item_original_unit_price: fees.totalCourseFee,
+                  item_discounted_unit_price: fees.amountPayable,
+                  item_quantity: 1,
+                  item_currency: 'INR',
+                },
+              ],
+            },
           }),
         });
 
@@ -197,12 +222,16 @@ async function startServer() {
         return;
       }
 
-      const appId = process.env.CASHFREE_APP_ID;
-      const secretKey = process.env.CASHFREE_SECRET_KEY;
+      const appId = process.env.CASHFREE_APP_ID?.trim();
+      const secretKey = process.env.CASHFREE_SECRET_KEY?.trim();
       const cfEnv = process.env.CASHFREE_ENV === 'production' ? 'production' : 'sandbox';
+      const allowSandbox =
+        process.env.NODE_ENV !== 'production' || process.env.CASHFREE_ALLOW_SANDBOX === 'true';
       let transactionId = `cf_pay_${crypto.randomBytes(6).toString('hex')}`;
+      let paymentMode: 'live' | 'sandbox' = 'sandbox';
 
-      if (mode === 'live' && appId && secretKey) {
+      if (appId && secretKey) {
+        paymentMode = 'live';
         const baseUrl =
           cfEnv === 'production'
             ? `https://api.cashfree.com/pg/orders/${encodeURIComponent(orderId)}`
@@ -217,18 +246,46 @@ async function startServer() {
         });
         const orderData = (await verifyRes.json()) as {
           order_status?: string;
+          order_amount?: number | string;
           cf_order_id?: string | number;
+          message?: string;
         };
 
-        if (!verifyRes.ok || orderData.order_status !== 'PAID') {
-          res.status(400).json({
-            error: `Cashfree order status is ${orderData.order_status || 'incomplete'}.`,
+        if (!verifyRes.ok) {
+          res.status(502).json({
+            error:
+              orderData.message ||
+              'Cashfree verification request failed. Ensure Payment Gateway is activated and keys match CASHFREE_ENV.',
           });
           return;
         }
+
+        if (orderData.order_status !== 'PAID') {
+          res.status(400).json({
+            error: `Cashfree order status is ${orderData.order_status || 'incomplete'}. Payment not verified.`,
+          });
+          return;
+        }
+
+        if (
+          orderData.order_amount !== undefined &&
+          Number(orderData.order_amount) < fees.amountPayable
+        ) {
+          res.status(400).json({
+            error: 'Verified Cashfree amount does not match the required fee.',
+          });
+          return;
+        }
+
         if (orderData.cf_order_id) {
           transactionId = String(orderData.cf_order_id);
         }
+      } else if (!allowSandbox) {
+        res.status(503).json({
+          error:
+            'Cashfree payment gateway is not activated yet. Complete Cashfree onboarding or set CASHFREE_ALLOW_SANDBOX=true for testing.',
+        });
+        return;
       }
 
       const receipt = {
@@ -236,7 +293,7 @@ async function startServer() {
         orderId: String(orderId),
         transactionId,
         gateway: 'cashfree',
-        paymentMode: mode === 'live' && appId && secretKey ? 'live' : 'sandbox',
+        paymentMode,
         studentName: String(studentDetails.studentName),
         parentName: String(studentDetails.parentName),
         parentPhone: String(studentDetails.parentPhone),

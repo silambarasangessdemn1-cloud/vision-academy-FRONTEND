@@ -15,6 +15,7 @@ interface GatewayCheckoutModalProps {
   amountINR: number;
   studentName: string;
   courseLabel: string;
+  productSku?: string;
   initialMethod: PaymentMethod;
   isVerifying: boolean;
   onConfirm: (method: PaymentMethod) => void;
@@ -35,6 +36,7 @@ export function GatewayCheckoutModal({
   amountINR,
   studentName,
   courseLabel,
+  productSku,
   initialMethod,
   isVerifying,
   onConfirm,
@@ -42,7 +44,17 @@ export function GatewayCheckoutModal({
 }: GatewayCheckoutModalProps) {
   const [method, setMethod] = useState<PaymentMethod>(initialMethod);
   const [upiId, setUpiId] = useState('');
+  const [upiError, setUpiError] = useState<string | null>(null);
   const [bank, setBank] = useState(BANKS[0]);
+
+  const handleConfirmClick = () => {
+    if (method === 'UPI' && upiId.trim() && !upiId.includes('@')) {
+      setUpiError('Enter a valid UPI ID (e.g., name@okaxis) or leave blank for sandbox.');
+      return;
+    }
+    setUpiError(null);
+    onConfirm(method);
+  };
 
   return (
     <div
@@ -89,7 +101,10 @@ export function GatewayCheckoutModal({
           <div className="text-xs">
             <p className="font-semibold text-[#141B29] dark:text-white">{studentName}</p>
             <p className="text-slate-500 dark:text-slate-400">{courseLabel}</p>
-            <p className="font-mono text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{orderId}</p>
+            <p className="font-mono text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+              {productSku ? `${productSku} · ` : ''}
+              {orderId}
+            </p>
           </div>
           <div className="text-right">
             <p className="text-[11px] text-slate-500 dark:text-slate-400">Payable</p>
@@ -101,6 +116,11 @@ export function GatewayCheckoutModal({
 
         {/* Method Selector */}
         <div className="p-5 space-y-4">
+          <div className="rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/35 px-3.5 py-2.5 text-[11px] text-amber-900 dark:text-amber-200">
+            <strong>Sandbox Verification Mode:</strong> Online Cashfree gateway activation is
+            pending. No real money will be debited.
+          </div>
+
           <div className="grid grid-cols-3 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
             {(
               [
@@ -141,10 +161,16 @@ export function GatewayCheckoutModal({
                 id="modalUpi"
                 type="text"
                 value={upiId}
-                onChange={(e) => setUpiId(e.target.value)}
+                onChange={(e) => {
+                  setUpiId(e.target.value);
+                  if (upiError) setUpiError(null);
+                }}
                 placeholder="name@okaxis or mobile@ybl"
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#141B29] dark:text-slate-100 placeholder:text-slate-400 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#6D28D9]"
               />
+              {upiError && (
+                <p className="text-xs font-medium text-red-600 dark:text-red-400">{upiError}</p>
+              )}
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Supports GPay, PhonePe, Paytm, and BHIM UPI apps.
               </p>
@@ -186,14 +212,14 @@ export function GatewayCheckoutModal({
           <button
             type="button"
             disabled={isVerifying}
-            onClick={() => onConfirm(method)}
+            onClick={handleConfirmClick}
             className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#4C1D95] to-[#6D28D9] hover:brightness-110 disabled:opacity-70 transition-all"
           >
             <Lock className="w-4 h-4" aria-hidden="true" />
             <span>
               {isVerifying
                 ? 'Verifying Payment...'
-                : `Authorize ${formatINR(amountINR)} via Cashfree`}
+                : `Confirm ${formatINR(amountINR)} (Sandbox)`}
             </span>
           </button>
 

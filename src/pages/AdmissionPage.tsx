@@ -22,6 +22,7 @@ import {
   COURSES,
   formatINR,
   getCourseFee,
+  getCourseProduct,
   getWhatsAppUrl,
 } from '../data/academyData';
 import {
@@ -188,6 +189,7 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
       ? selectedCourseDetail.registrationFee
       : totalCourseFee;
   const remainingBalance = Math.max(0, totalCourseFee - amountPayable);
+  const courseProduct = getCourseProduct(course, program, paymentType);
 
   const studentPayload = {
     studentName: studentName.trim(),
@@ -198,6 +200,7 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
     course,
     program,
     paymentType,
+    product: courseProduct,
   };
 
   const validateForm = (): AdmissionErrors => {
@@ -329,29 +332,33 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
       }
 
       setIsVerifying(true);
-      const verifyRes = await fetch('/api/payments/cashfree/verify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          mode: 'live',
-          orderId: orderData.orderId,
-          registrationId,
-          studentDetails: studentPayload,
-          paymentMethod: 'UPI',
-        }),
-      });
-      const verifyData = (await verifyRes.json()) as {
-        verified?: boolean;
-        receipt?: AdmissionReceipt;
-        error?: string;
-      };
-      if (!verifyRes.ok || !verifyData.receipt) {
-        throw new Error(verifyData.error || 'Cashfree payment verification failed.');
+      try {
+        const verifyRes = await fetch('/api/payments/cashfree/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            mode: 'live',
+            orderId: orderData.orderId,
+            registrationId,
+            studentDetails: studentPayload,
+            paymentMethod: 'UPI',
+          }),
+        });
+        const verifyData = (await verifyRes.json()) as {
+          verified?: boolean;
+          receipt?: AdmissionReceipt;
+          error?: string;
+        };
+        if (!verifyRes.ok || !verifyData.receipt) {
+          throw new Error(verifyData.error || 'Cashfree payment verification failed.');
+        }
+        saveAndShowReceipt(verifyData.receipt);
+      } finally {
+        setIsVerifying(false);
       }
-      saveAndShowReceipt(verifyData.receipt);
       return;
     }
 
@@ -1214,6 +1221,12 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
 
                 {/* Fee Breakdown */}
                 <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 p-4 space-y-2.5 text-sm">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-600 dark:text-slate-400">Cashfree Product ID</span>
+                    <span className="font-mono font-semibold text-[#6D28D9] dark:text-violet-300">
+                      {courseProduct.sku}
+                    </span>
+                  </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Total Course Fee</span>
                     <span className="font-mono font-semibold text-[#141B29] dark:text-white tabular-nums">
@@ -1245,7 +1258,7 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
                 </div>
 
                 {/* Cashfree Payment Gateway Box */}
-                <div className="rounded-xl border border-[#6D28D9]/35 dark:border-violet-700/50 bg-violet-50/35 dark:bg-violet-950/25 p-4">
+                <div className="rounded-xl border border-[#6D28D9]/35 dark:border-violet-700/50 bg-violet-50/35 dark:bg-violet-950/25 p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-display text-base font-bold text-[#4C1D95] dark:text-violet-300">
                       Cashfree Payments
@@ -1257,14 +1270,36 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
                           : 'text-[#6D28D9] dark:text-violet-400'
                       }`}
                     >
-                      {cashfreeConfigured === false ? 'Sandbox Checkout' : 'Verified Gateway'}
+                      {cashfreeConfigured === false ? 'Activation Pending · Sandbox' : 'Verified Gateway'}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     {cashfreeConfigured === false
-                      ? 'Built-in Sandbox Checkout is active until Cashfree API keys are configured in the backend.'
+                      ? 'Online payment gateway activation is pending. You can complete a Sandbox verification checkout below or pay directly at the institute.'
                       : 'Instant UPI QR (GPay, PhonePe, Paytm) · Debit/Credit Cards · Major Indian NetBanking'}
                   </p>
+                  {cashfreeConfigured === false && (
+                    <div className="pt-1 flex flex-wrap items-center gap-3 text-xs">
+                      <a
+                        href={getWhatsAppUrl(
+                          `Hello Vision Academy, I have submitted my admission application for ${selectedCourseDetail.title} (${program}) for ${studentPayload.studentName} and would like to complete fee verification.`,
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Verify via WhatsApp</span>
+                      </a>
+                      <a
+                        href={ACADEMY_INFO.phoneHref}
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#D41922] dark:text-amber-400 hover:underline"
+                      >
+                        <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Call {ACADEMY_INFO.phoneDisplay}</span>
+                      </a>
+                    </div>
+                  )}
                 </div>
 
                 {paymentError && (
@@ -1286,10 +1321,12 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
                   <Lock className="w-4 h-4" aria-hidden="true" />
                   <span>
                     {isInitiating
-                      ? 'Creating Cashfree Order...'
+                      ? 'Creating Order...'
                       : isVerifying
                         ? 'Verifying Payment...'
-                        : `Pay ${formatINR(amountPayable)} with Cashfree`}
+                        : cashfreeConfigured === false
+                          ? `Continue with Sandbox Checkout (${formatINR(amountPayable)})`
+                          : `Pay ${formatINR(amountPayable)} with Cashfree`}
                   </span>
                 </button>
 
@@ -1320,7 +1357,8 @@ export function AdmissionPage({initialCourse, initialProgram}: AdmissionPageProp
           orderId={sandboxOrder.orderId}
           amountINR={sandboxOrder.amountINR}
           studentName={studentPayload.studentName}
-          courseLabel={`${course} — ${program} (${paymentType})`}
+          courseLabel={courseProduct.name}
+          productSku={courseProduct.sku}
           initialMethod="UPI"
           isVerifying={isVerifying}
           onConfirm={handleSandboxConfirm}

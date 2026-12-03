@@ -4,6 +4,7 @@ import {
   CourseOption,
   GalleryItem,
   PageId,
+  PaymentType,
   ProgramOption,
 } from '../types';
 
@@ -220,6 +221,48 @@ export const COURSES: CourseDetail[] = [
 export function getCourseFee(courseId: CourseOption, program: ProgramOption): number {
   const course = COURSES.find((c) => c.id === courseId) || COURSES[0];
   return program === 'Long-Term' ? course.feeLongTerm : course.feeCrash;
+}
+
+export interface CourseProductMetadata {
+  productId: string;
+  sku: string;
+  name: string;
+  description: string;
+  category: string;
+  course: CourseOption;
+  program: ProgramOption;
+  paymentType: PaymentType;
+  unitPriceINR: number;
+  fullCourseFeeINR: number;
+  currency: 'INR';
+}
+
+export function getCourseProduct(
+  courseId: CourseOption,
+  program: ProgramOption,
+  paymentType: PaymentType,
+): CourseProductMetadata {
+  const course = COURSES.find((c) => c.id === courseId) || COURSES[0];
+  const fullCourseFeeINR = getCourseFee(courseId, program);
+  const unitPriceINR =
+    paymentType === 'Seat Registration' ? course.registrationFee : fullCourseFeeINR;
+  const programSlug = program === 'Crash Course' ? 'CRASH' : 'LONGTERM';
+  const planSlug = paymentType === 'Seat Registration' ? 'REG' : 'FULL';
+  const sku = `VA-${course.id}-${programSlug}-${planSlug}`;
+
+  return {
+    productId: sku,
+    sku,
+    name: `${course.title} ${program} Coaching (${paymentType})`,
+    description: `${course.subtitle} — ${course.subjects.join(', ')}`,
+    category: 'Educational Coaching Course',
+    course: course.id,
+    program,
+    paymentType,
+    unitPriceINR,
+    fullCourseFeeINR,
+    currency: 'INR',
+  };
 }
 
 export const WHY_CHOOSE_FEATURES = [
