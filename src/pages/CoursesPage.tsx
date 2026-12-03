@@ -137,7 +137,7 @@ export function CoursesPage({initialCourse, onNavigate}: CoursesPageProps) {
         headerName: 'Course Fee',
         field: 'track',
         maxWidth: 135,
-        cellClass: 'font-mono font-bold',
+        cellClass: 'font-mono font-extrabold text-amber-800 dark:text-amber-300',
         valueGetter: (params) => {
           const row = params.data;
           if (!row) return '';
@@ -269,9 +269,7 @@ export function CoursesPage({initialCourse, onNavigate}: CoursesPageProps) {
                             </span>
                             {course.subjects.join(' · ')}
                           </p>
-                          <span
-                            className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-bold tabular-nums ${course.accentBg} ${course.accentText}`}
-                          >
+                          <span className="inline-flex items-center px-3 py-1 rounded-full border border-amber-300/90 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/50 text-xs font-mono font-extrabold text-amber-900 dark:text-amber-300 tabular-nums">
                             {formatINR(Math.min(course.feeCrash, course.feeLongTerm))} –{' '}
                             {formatINR(Math.max(course.feeCrash, course.feeLongTerm))}
                           </span>
@@ -285,10 +283,10 @@ export function CoursesPage({initialCourse, onNavigate}: CoursesPageProps) {
                           {course.description}
                         </p>
 
-                        <div className="mt-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 p-4 space-y-3">
-                          <div className="grid grid-cols-3 gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-800">
+                        <div className="mt-5 rounded-xl border border-amber-200/90 dark:border-amber-800/70 bg-amber-50/60 dark:bg-amber-950/25 p-4 space-y-3">
+                          <div className="grid grid-cols-3 gap-3 pb-3 border-b border-amber-200/80 dark:border-amber-800/60">
                             <div>
-                              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              <p className="text-[11px] font-semibold text-amber-900/75 dark:text-amber-300/80">
                                 Crash Course
                               </p>
                               <p className="mt-0.5 font-mono text-sm sm:text-base font-extrabold text-[#141B29] dark:text-white tabular-nums">
@@ -296,7 +294,7 @@ export function CoursesPage({initialCourse, onNavigate}: CoursesPageProps) {
                               </p>
                             </div>
                             <div>
-                              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              <p className="text-[11px] font-semibold text-amber-900/75 dark:text-amber-300/80">
                                 Long-Term
                               </p>
                               <p className="mt-0.5 font-mono text-sm sm:text-base font-extrabold text-[#141B29] dark:text-white tabular-nums">
@@ -304,10 +302,10 @@ export function CoursesPage({initialCourse, onNavigate}: CoursesPageProps) {
                               </p>
                             </div>
                             <div>
-                              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              <p className="text-[11px] font-semibold text-amber-900/75 dark:text-amber-300/80">
                                 Seat Deposit
                               </p>
-                              <p className={`mt-0.5 font-mono text-sm sm:text-base font-extrabold tabular-nums ${course.accentText}`}>
+                              <p className="mt-0.5 font-mono text-sm sm:text-base font-extrabold text-amber-900 dark:text-amber-300 tabular-nums">
                                 {formatINR(course.registrationFee)}
                               </p>
                             </div>

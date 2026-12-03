@@ -17,6 +17,7 @@ import {
 import {
   ACADEMY_INFO,
   COURSES,
+  formatINR,
   IMAGES,
   WHY_CHOOSE_FEATURES,
 } from '../data/academyData';
@@ -246,17 +247,28 @@ export function HomePage({onNavigate}: HomePageProps) {
               <button
                 type="button"
                 onClick={() => onNavigate('courses', {course: 'NEET'})}
-                className="w-full h-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 sm:p-6 shadow-2xs hover:border-[#0EA5E9] transition-colors focus-visible:outline-2 focus-visible:outline-[#0284C7]"
+                className="w-full h-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 sm:p-6 shadow-2xs hover:border-[#0EA5E9] transition-colors focus-visible:outline-2 focus-visible:outline-[#0284C7] flex flex-col justify-between"
               >
-                <p className="font-display text-xl sm:text-2xl font-extrabold text-[#0284C7] dark:text-sky-400">
-                  NEET
-                </p>
-                <p className="mt-1 text-xs sm:text-sm font-semibold text-[#141B29] dark:text-white">
-                  NEET Coaching
-                </p>
-                <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">
-                  Physics, Chemistry &amp; Biology
-                </p>
+                <div>
+                  <p className="font-display text-xl sm:text-2xl font-extrabold text-[#0284C7] dark:text-sky-400">
+                    NEET
+                  </p>
+                  <p className="mt-1 text-xs sm:text-sm font-semibold text-[#141B29] dark:text-white">
+                    NEET Coaching
+                  </p>
+                  <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">
+                    Physics, Chemistry &amp; Biology
+                  </p>
+                </div>
+                {(() => {
+                  const c = coursesList.find((item) => item.id === 'NEET') || COURSES[0];
+                  return (
+                    <span className="mt-2.5 inline-flex w-fit items-center px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/50 border border-amber-200/90 dark:border-amber-800/70 font-mono text-[11px] font-bold text-amber-900 dark:text-amber-300 tabular-nums">
+                      {formatINR(Math.min(c.feeCrash, c.feeLongTerm))} –{' '}
+                      {formatINR(Math.max(c.feeCrash, c.feeLongTerm))}
+                    </span>
+                  );
+                })()}
               </button>
             </AnimatedCard>
 
@@ -264,17 +276,28 @@ export function HomePage({onNavigate}: HomePageProps) {
               <button
                 type="button"
                 onClick={() => onNavigate('courses', {course: 'JEE'})}
-                className="w-full h-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 sm:p-6 shadow-2xs hover:border-[#D41922] transition-colors focus-visible:outline-2 focus-visible:outline-[#D41922]"
+                className="w-full h-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 sm:p-6 shadow-2xs hover:border-[#D41922] transition-colors focus-visible:outline-2 focus-visible:outline-[#D41922] flex flex-col justify-between"
               >
-                <p className="font-display text-xl sm:text-2xl font-extrabold text-[#D41922] dark:text-red-400">
-                  JEE
-                </p>
-                <p className="mt-1 text-xs sm:text-sm font-semibold text-[#141B29] dark:text-white">
-                  JEE Coaching
-                </p>
-                <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">
-                  Physics, Chemistry &amp; Math
-                </p>
+                <div>
+                  <p className="font-display text-xl sm:text-2xl font-extrabold text-[#D41922] dark:text-red-400">
+                    JEE
+                  </p>
+                  <p className="mt-1 text-xs sm:text-sm font-semibold text-[#141B29] dark:text-white">
+                    JEE Coaching
+                  </p>
+                  <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">
+                    Physics, Chemistry &amp; Math
+                  </p>
+                </div>
+                {(() => {
+                  const c = coursesList.find((item) => item.id === 'JEE') || COURSES[1];
+                  return (
+                    <span className="mt-2.5 inline-flex w-fit items-center px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/50 border border-amber-200/90 dark:border-amber-800/70 font-mono text-[11px] font-bold text-amber-900 dark:text-amber-300 tabular-nums">
+                      {formatINR(Math.min(c.feeCrash, c.feeLongTerm))} –{' '}
+                      {formatINR(Math.max(c.feeCrash, c.feeLongTerm))}
+                    </span>
+                  );
+                })()}
               </button>
             </AnimatedCard>
 
@@ -282,24 +305,35 @@ export function HomePage({onNavigate}: HomePageProps) {
               <button
                 type="button"
                 onClick={() => onNavigate('courses', {course: 'KCET'})}
-                className="w-full h-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 sm:p-6 shadow-2xs hover:border-[#F59E0B] transition-colors focus-visible:outline-2 focus-visible:outline-[#D97706]"
+                className="w-full h-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 sm:p-6 shadow-2xs hover:border-[#F59E0B] transition-colors focus-visible:outline-2 focus-visible:outline-[#D97706] flex flex-col justify-between"
               >
-                <p className="font-display text-xl sm:text-2xl font-extrabold text-[#D97706] dark:text-amber-400">
-                  KCET
-                </p>
-                <p className="mt-1 text-xs sm:text-sm font-semibold text-[#141B29] dark:text-white">
-                  KCET Coaching
-                </p>
-                <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">
-                  State entrance preparation
-                </p>
+                <div>
+                  <p className="font-display text-xl sm:text-2xl font-extrabold text-[#D97706] dark:text-amber-400">
+                    KCET
+                  </p>
+                  <p className="mt-1 text-xs sm:text-sm font-semibold text-[#141B29] dark:text-white">
+                    KCET Coaching
+                  </p>
+                  <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">
+                    State entrance preparation
+                  </p>
+                </div>
+                {(() => {
+                  const c = coursesList.find((item) => item.id === 'KCET') || COURSES[2];
+                  return (
+                    <span className="mt-2.5 inline-flex w-fit items-center px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/50 border border-amber-200/90 dark:border-amber-800/70 font-mono text-[11px] font-bold text-amber-900 dark:text-amber-300 tabular-nums">
+                      {formatINR(Math.min(c.feeCrash, c.feeLongTerm))} –{' '}
+                      {formatINR(Math.max(c.feeCrash, c.feeLongTerm))}
+                    </span>
+                  );
+                })()}
               </button>
             </AnimatedCard>
           </div>
         </div>
       </section>
 
-      {/* Coaching Streams Preview (No Public Fees) */}
+      {/* Coaching Streams Preview */}
       <section className="py-16 lg:py-20 bg-white dark:bg-[#090D16]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
@@ -329,12 +363,16 @@ export function HomePage({onNavigate}: HomePageProps) {
             {coursesList.map((course, index) => (
               <AnimatedCard key={course.id} index={index} className="flex">
                 <article className="group flex flex-col w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] overflow-hidden shadow-2xs hover:shadow-md transition-shadow duration-200">
-                  <div className="aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-900">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-900">
                     <SafeImage
                       src={course.image}
                       alt={course.imageAlt}
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                     />
+                    <span className="absolute top-3 right-3 inline-flex items-center px-3 py-1 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border border-amber-300/90 dark:border-amber-700/80 font-mono text-xs font-extrabold text-amber-900 dark:text-amber-300 shadow-sm tabular-nums">
+                      {formatINR(Math.min(course.feeCrash, course.feeLongTerm))} –{' '}
+                      {formatINR(Math.max(course.feeCrash, course.feeLongTerm))}
+                    </span>
                   </div>
                   <div className="p-6 flex flex-col flex-1">
                     <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -351,11 +389,36 @@ export function HomePage({onNavigate}: HomePageProps) {
                       {course.description}
                     </p>
 
-                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-                      <span>Long-Term &amp; Crash Tracks</span>
-                      <span className="font-semibold text-[#0284C7] dark:text-sky-400">
-                        Admissions Open
-                      </span>
+                    <div className="mt-4 rounded-xl border border-amber-200/90 dark:border-amber-800/70 bg-amber-50/75 dark:bg-amber-950/30 p-3">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-900/70 dark:text-amber-300/80">
+                            Crash Course
+                          </p>
+                          <p className="font-mono text-sm font-extrabold text-[#141B29] dark:text-white tabular-nums">
+                            {formatINR(course.feeCrash)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-900/70 dark:text-amber-300/80">
+                            Long-Term
+                          </p>
+                          <p className="font-mono text-sm font-extrabold text-[#141B29] dark:text-white tabular-nums">
+                            {formatINR(course.feeLongTerm)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-2 pt-2 border-t border-amber-200/70 dark:border-amber-800/50 flex items-center justify-between text-[11px]">
+                        <span className="font-medium text-slate-700 dark:text-slate-300">
+                          Seat Deposit:{' '}
+                          <strong className="font-mono text-amber-900 dark:text-amber-300">
+                            {formatINR(course.registrationFee)}
+                          </strong>
+                        </span>
+                        <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                          Admissions Open
+                        </span>
+                      </div>
                     </div>
 
                     <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">

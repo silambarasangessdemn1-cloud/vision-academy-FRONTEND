@@ -2,7 +2,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {motion} from 'motion/react';
 import type {ColDef} from 'ag-grid-community';
 import {ArrowRight, CheckCircle2, Clock, Zap} from 'lucide-react';
-import {COURSES, PROGRAM_DETAILS} from '../data/academyData';
+import {COURSES, formatINR, PROGRAM_DETAILS} from '../data/academyData';
 import {CourseOption, EnquiryPrefill, PageId, ProgramOption} from '../types';
 import {AcademyDataGrid} from '../components/AcademyDataGrid';
 import {AnimatedCard, AnimatedHeading} from '../components/MotionPrimitives';
@@ -47,9 +47,9 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     crash: 'Targeted exam readiness & speed drills',
   },
   {
-    aspect: 'Admission & Fee Details',
-    longTerm: 'Displayed during the online admission application stage',
-    crash: 'Displayed during the online admission application stage',
+    aspect: 'Admission & Fee Range',
+    longTerm: '₹32,000 – ₹48,000 (Seat Deposit: ₹2,000)',
+    crash: '₹12,000 – ₹16,000 (Seat Deposit: ₹2,000)',
   },
 ];
 
@@ -246,17 +246,23 @@ export function ProgramsPage({
                       </p>
 
                       <div className="mt-5 grid grid-cols-3 gap-2.5">
-                        {COURSES.map((c) => (
-                          <div
-                            key={c.id}
-                            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 p-3"
-                          >
-                            <p className={`text-xs font-bold ${c.accentText}`}>{c.title}</p>
-                            <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-400">
-                              {program.code}
-                            </p>
-                          </div>
-                        ))}
+                        {COURSES.map((c) => {
+                          const trackFee = isCrash ? c.feeCrash : c.feeLongTerm;
+                          return (
+                            <div
+                              key={c.id}
+                              className="rounded-xl border border-amber-200/90 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 p-3"
+                            >
+                              <p className={`text-xs font-bold ${c.accentText}`}>{c.title}</p>
+                              <p className="mt-1 font-mono text-sm font-extrabold text-[#141B29] dark:text-white tabular-nums">
+                                {formatINR(trackFee)}
+                              </p>
+                              <p className="mt-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                                {program.code}
+                              </p>
+                            </div>
+                          );
+                        })}
                       </div>
 
                       {Array.isArray(program.points) && program.points.length > 0 && (
