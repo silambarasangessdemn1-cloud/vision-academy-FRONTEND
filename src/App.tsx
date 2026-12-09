@@ -1,12 +1,10 @@
 import {useCallback, useEffect, useState} from 'react';
 import {AnimatePresence, MotionConfig, motion} from 'motion/react';
 import {AdmissionBannerSection} from './components/AdmissionBannerSection';
-import {AuthModal} from './components/AuthModal';
 import {Footer} from './components/Footer';
 import {LogoIntro3D} from './components/LogoIntro3D';
 import {Navbar} from './components/Navbar';
 import {WhatsAppFloat} from './components/WhatsAppFloat';
-import {AuthProvider, useAuth} from './context/AuthContext';
 import {AdminAuthProvider} from './admin/context/AdminAuthContext';
 import {AdminRouter} from './admin/AdminRouter';
 import {PAGE_SEO} from './data/academyData';
@@ -88,16 +86,13 @@ function getInitialTheme(): ThemeMode {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <MotionConfig reducedMotion="user">
-        <AppContent />
-      </MotionConfig>
-    </AuthProvider>
+    <MotionConfig reducedMotion="user">
+      <AppContent />
+    </MotionConfig>
   );
 }
 
 function AppContent() {
-  const {user, token, openAuthModal} = useAuth();
   const initialRoute = parseRoute();
   const [isAdminMode, setIsAdminMode] = useState<boolean>(initialRoute.isAdmin);
   const [adminPath, setAdminPath] = useState<string>(initialRoute.adminPath);
@@ -148,10 +143,6 @@ function AppContent() {
       setPrefill({});
     }
 
-    if (page === 'admission' && (!user || !token)) {
-      openAuthModal('login');
-    }
-
     if (typeof window !== 'undefined') {
       const cleanPath = page === 'home' ? '/' : `/${page}`;
       if (window.location.pathname !== cleanPath || window.location.hash) {
@@ -159,7 +150,7 @@ function AppContent() {
       }
       window.scrollTo({top: 0, behavior: 'smooth'});
     }
-  }, [user, token, openAuthModal]);
+  }, []);
 
   // Production-grade clean admin navigation
   const navigateAdmin = useCallback((path: string) => {
@@ -277,7 +268,6 @@ function AppContent() {
 
           <Footer onNavigate={navigate} onNavigateAdmin={navigateAdmin} />
           <WhatsAppFloat />
-          <AuthModal />
         </div>
       )}
     </>

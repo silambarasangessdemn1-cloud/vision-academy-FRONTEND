@@ -23,8 +23,6 @@ import registrationRoutes from '../backend/routes/registrationRoutes.js';
 // @ts-ignore
 import {upsertPaidRegistrationFromReceipt} from '../backend/controllers/registrationController.js';
 // @ts-ignore
-import {protectUser} from '../backend/middleware/authMiddleware.js';
-// @ts-ignore
 import {errorHandler, notFound} from '../backend/middleware/errorHandler.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -96,7 +94,7 @@ async function startServer() {
   });
 
   // Cashfree: Create Order (PG API v2023-08-01)
-  app.post('/api/payments/cashfree/create-order', protectUser, async (req: Request, res: Response) => {
+  app.post('/api/payments/cashfree/create-order', async (req: Request, res: Response) => {
     try {
       const {studentName, parentName, parentPhone, email, course, program, paymentType} =
         req.body ?? {};
@@ -209,7 +207,7 @@ async function startServer() {
   });
 
   // Cashfree: Verify Order Status
-  app.post('/api/payments/cashfree/verify', protectUser, async (req: Request, res: Response) => {
+  app.post('/api/payments/cashfree/verify', async (req: Request, res: Response) => {
     try {
       const {mode, orderId, studentDetails, paymentMethod, registrationId} = req.body ?? {};
       const fees = computeAuthoritativeFees(

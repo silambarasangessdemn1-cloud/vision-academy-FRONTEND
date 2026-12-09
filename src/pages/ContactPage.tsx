@@ -381,31 +381,7 @@ export function ContactPage({initialCourse, initialProgram}: ContactPageProps) {
                         </select>
                       </div>
 
-                      <div>
-                        <span className="block text-sm font-semibold text-[#141B29] dark:text-slate-200 mb-1.5">
-                          Program Selection
-                        </span>
-                        <div className="grid grid-cols-2 gap-2.5">
-                          {(['Long-Term', 'Crash Course'] as const).map((option) => {
-                            const isSelected = program === option;
-                            return (
-                              <button
-                                key={option}
-                                type="button"
-                                onClick={() => setProgram(option)}
-                                aria-pressed={isSelected}
-                                className={`py-3 px-3 rounded-xl border text-sm font-semibold transition-all whitespace-nowrap ${
-                                  isSelected
-                                    ? 'border-[#D41922] bg-red-50 dark:bg-red-950/40 text-[#D41922] dark:text-red-400'
-                                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#141B29] dark:text-slate-200 hover:border-slate-400'
-                                }`}
-                              >
-                                {option}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
+                      
                     </div>
 
                     <div>
