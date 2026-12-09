@@ -1,17 +1,19 @@
 import {useEffect, useState} from 'react';
-import {motion} from 'motion/react';
+import {AnimatePresence, motion} from 'motion/react';
 import {
   ArrowRight,
   Award,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ClipboardCheck,
   Clock,
   Compass,
+  FileText,
   Layers,
-  Mail,
-  MapPin,
-  Phone,
+  MessageSquareQuote,
   Target,
+  Users,
   Zap,
 } from 'lucide-react';
 import {
@@ -25,31 +27,102 @@ import {CourseDetail, EnquiryPrefill, PageId} from '../types';
 import {fetchLiveCourses} from '../services/apiService';
 import {AchieversSlideshow} from '../components/AchieversSlideshow';
 import {AnimatedCounter} from '../components/AnimatedCounter';
-import {AnimatedCard, AnimatedHeading} from '../components/MotionPrimitives';
 import {SafeImage} from '../components/SafeImage';
 
 interface HomePageProps {
   onNavigate: (page: PageId, prefill?: EnquiryPrefill) => void;
 }
 
-const FEATURE_ICONS = {
+const FEATURE_ICONS: Record<string, typeof Award> = {
   experience: Award,
   exams: Target,
-  'long-term': Clock,
+  'long-term': Layers,
   crash: Zap,
   learning: BookOpen,
-  structured: Layers,
-} as const;
+  structured: Clock,
+};
 
-const TONE_STYLES = {
-  navy: 'bg-[#D41922] text-white',
-  royal: 'bg-[#0284C7] text-white',
-  sky: 'bg-[#0EA5E9] text-white',
-  amber: 'bg-[#F59E0B] text-white',
-} as const;
+const METHODOLOGY_STEPS = [
+  {
+    step: '01',
+    title: 'Classroom Concept Mastery',
+    description:
+      'Faculty build strong fundamentals across Physics, Chemistry, Biology, and Mathematics before advancing to complex problem solving.',
+    icon: BookOpen,
+  },
+  {
+    step: '02',
+    title: 'Structured Practice Modules',
+    description:
+      'Printed study booklets and topic-wise exercises reinforce daily classroom lessons with examination-pattern questions.',
+    icon: FileText,
+  },
+  {
+    step: '03',
+    title: 'Timed Mock Assessments',
+    description:
+      'Chapter-wise tests and full-length OMR practice exams help students improve accuracy, speed, and time management.',
+    icon: ClipboardCheck,
+  },
+  {
+    step: '04',
+    title: 'Doubt Clarification & Mentoring',
+    description:
+      'Dedicated faculty doubt-clearing sessions and continuous academic guidance support steady progress for every student.',
+    icon: Users,
+  },
+];
+
+const HOME_FAQS = [
+  {
+    question: 'How do students apply for admission at Vision Academy?',
+    answer:
+      'Click "Apply Online" to open the Online Admission Application. After signing in with your student account, select your exam stream (NEET, JEE, or KCET), choose Long-Term or Crash Course, enter student details, and complete either the ₹2,000 Seat Registration Deposit or Full Course Fee.',
+  },
+  {
+    question: 'Which courses and program formats are offered?',
+    answer:
+      'Vision Academy offers coaching for NEET (Medical), JEE (Engineering), and KCET (Karnataka CET). Each stream is available in two formats: a comprehensive Long-Term Program for thorough syllabus mastery and an intensive Crash Course for final-stage revision and practice.',
+  },
+  {
+    question: 'What is the fee structure for NEET, JEE, and KCET?',
+    answer:
+      'NEET fees range from ₹15,000 (Crash Course) to ₹45,000 (Long-Term); JEE ranges from ₹16,000 (Crash Course) to ₹48,000 (Long-Term); KCET ranges from ₹12,000 (Crash Course) to ₹32,000 (Long-Term). Every stream can be reserved with a ₹2,000 Seat Registration Deposit.',
+  },
+  {
+    question: 'Where is the campus located and how can parents enquire about batch timings?',
+    answer: `Our campus is located in ${ACADEMY_INFO.locationDisplay}. Exact batch schedules and classroom timings are shared during enquiry or registration. Call ${ACADEMY_INFO.phoneDisplay} or email ${ACADEMY_INFO.email} for assistance.`,
+  },
+];
+
+const HERO_BANNER_SLIDES = [
+  {
+    src: IMAGES.heroStudents,
+    alt: 'Students at Vision Academy Chitradurga preparing for NEET, JEE, and KCET examinations',
+    caption: 'Focused Classroom Study Hall · Chitradurga',
+  },
+  {
+    src: IMAGES.courseNeet,
+    alt: 'Pre-medical NEET students studying biology and anatomy at Vision Academy',
+    caption: 'NEET Medical Entrance Preparation',
+  },
+  {
+    src: IMAGES.courseJee,
+    alt: 'Engineering JEE aspirants solving mathematics and physics problems',
+    caption: 'JEE Main & Advanced Coaching',
+  },
+  {
+    src: IMAGES.courseKcet,
+    alt: 'Students in KCET preparation classroom completing practice modules',
+    caption: 'KCET Board & Entrance Alignment',
+  },
+];
 
 export function HomePage({onNavigate}: HomePageProps) {
   const [coursesList, setCoursesList] = useState<CourseDetail[]>(COURSES);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+  const [isHeroPaused, setIsHeroPaused] = useState(false);
 
   useEffect(() => {
     fetchLiveCourses().then((data) => {
@@ -57,629 +130,589 @@ export function HomePage({onNavigate}: HomePageProps) {
     });
   }, []);
 
+  useEffect(() => {
+    if (isHeroPaused || HERO_BANNER_SLIDES.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setHeroSlideIndex((prev) => (prev + 1) % HERO_BANNER_SLIDES.length);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [isHeroPaused]);
+
+  const activeHeroSlide = HERO_BANNER_SLIDES[heroSlideIndex];
+
   return (
     <div className="bg-white dark:bg-[#090D16] transition-colors duration-200">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-slate-100 dark:border-slate-800/80">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-gradient-to-b from-amber-50/45 via-sky-50/35 to-white dark:from-[#12192B] dark:via-[#0D1322] dark:to-[#090D16]"
-        />
+      {/* 1. Hero Section (One Primary Admission Enquiry CTA) */}
+      <section className="border-b border-slate-200/80 dark:border-slate-800/80 bg-slate-50/60 dark:bg-[#0B1220]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#C81E1E] dark:text-red-400">
+                {ACADEMY_INFO.locationDisplay} · 15 Years of Academic Coaching
+              </p>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-14 lg:pb-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-            {/* Left Copy Column */}
-            <div className="lg:col-span-6 flex flex-col justify-center">
-              <motion.p
-                initial={{opacity: 0, y: 10}}
-                animate={{opacity: 1, y: 0}}
-                transition={{duration: 0.35, ease: [0.16, 1, 0.3, 1]}}
-                className="text-xs sm:text-sm font-semibold tracking-wide text-[#D41922] dark:text-amber-400 mb-4"
-              >
-                {ACADEMY_INFO.locationDisplay}
-                <span aria-hidden="true" className="mx-2 text-slate-300 dark:text-slate-600">·</span>
-                15 Years of Experience
-                <span aria-hidden="true" className="mx-2 text-slate-300 dark:text-slate-600">·</span>
-                NEET · JEE · KCET
-              </motion.p>
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#0F172A] dark:text-white leading-[1.12]">
+                Build Your Future With Vision Academy
+              </h1>
 
-              <AnimatedHeading
-                as="h1"
-                immediate
-                delay={0.05}
-                className="font-display font-extrabold tracking-tight text-[#141B29] dark:text-white leading-[1.12] max-w-2xl"
-              >
-                <span style={{fontSize: 'clamp(1.9rem, 4.5vw, 3.75rem)'}} className="block">
-                  Build Your Future With{' '}
-                  <span className="bg-gradient-to-r from-[#B91C1C] via-[#D41922] to-[#F59E0B] bg-clip-text text-transparent">
-                    Vision Academy
-                  </span>
-                </span>
-              </AnimatedHeading>
+              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+                Structured classroom coaching, concept mastery, and regular examination practice for
+                NEET, JEE, and KCET aspirants.
+              </p>
 
-              <motion.p
-                initial={{opacity: 0, y: 14}}
-                animate={{opacity: 1, y: 0}}
-                transition={{duration: 0.4, delay: 0.14, ease: [0.16, 1, 0.3, 1]}}
-                className="mt-5 text-base sm:text-xl font-semibold text-[#141B29]/90 dark:text-slate-100 leading-snug max-w-xl"
-              >
-                15 Years of Experience in Excellence. Your Journey to NEET, JEE &amp; KCET Starts Here!
-              </motion.p>
-
-              <motion.p
-                initial={{opacity: 0, y: 14}}
-                animate={{opacity: 1, y: 0}}
-                transition={{duration: 0.4, delay: 0.2, ease: [0.16, 1, 0.3, 1]}}
-                className="mt-3 sm:mt-4 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl"
-              >
-                Get expert academic guidance, structured preparation, experienced faculty support and
-                focused coaching in <strong className="text-[#141B29] dark:text-white">{ACADEMY_INFO.locationDisplay}</strong>.
-              </motion.p>
-
-              {/* Prominent Campus Location Strip */}
-              <motion.div
-                initial={{opacity: 0, y: 12}}
-                animate={{opacity: 1, y: 0}}
-                transition={{duration: 0.4, delay: 0.22, ease: [0.16, 1, 0.3, 1]}}
-                className="mt-5 inline-flex items-center gap-2.5 self-start rounded-xl border border-amber-200/80 dark:border-slate-700 bg-amber-50/70 dark:bg-slate-800/80 px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-[#141B29] dark:text-slate-100"
-              >
-                <MapPin className="w-4 h-4 text-[#D41922] dark:text-amber-400 shrink-0" aria-hidden="true" />
-                <span>Campus: {ACADEMY_INFO.locationDisplay}</span>
-              </motion.div>
-
-              {/* Hero Action Buttons */}
-              <motion.div
-                initial={{opacity: 0, y: 14}}
-                animate={{opacity: 1, y: 0}}
-                transition={{duration: 0.4, delay: 0.25, ease: [0.16, 1, 0.3, 1]}}
-                className="mt-6 sm:mt-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-3.5"
-              >
-                <button
-                  type="button"
-                  onClick={() => onNavigate('courses')}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#B91C1C] via-[#D41922] to-[#EA580C] hover:brightness-110 shadow-sm transition-all duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D41922]"
-                >
-                  <span>Explore Our Courses</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-
+              <div className="pt-2">
                 <button
                   type="button"
                   onClick={() => onNavigate('admission')}
-                  className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl text-sm font-semibold text-[#141B29] dark:text-white bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-[#D41922] dark:hover:border-amber-400 hover:text-[#D41922] dark:hover:text-amber-400 transition-colors duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D41922]"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold text-white bg-[#C81E1E] hover:bg-[#B91C1C] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C81E1E]"
                 >
-                  Apply Online
+                  <span>Enquire &amp; Apply for Admission</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigate('contact')}
-                  className="inline-flex items-center justify-center px-4 py-3.5 rounded-xl text-sm font-semibold text-[#0284C7] dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800/80 transition-colors duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
-                >
-                  Contact Us
-                </button>
-              </motion.div>
+              </div>
             </div>
 
-            {/* Right Visual Column */}
-            <motion.div
-              initial={{opacity: 0, scale: 0.98}}
-              animate={{opacity: 1, scale: 1}}
-              transition={{duration: 0.45, delay: 0.12, ease: [0.16, 1, 0.3, 1]}}
-              className="lg:col-span-6 flex"
-            >
-              <div className="relative w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 shadow-sm min-h-[300px] sm:min-h-[380px] lg:min-h-[440px]">
-                <SafeImage
-                  src={IMAGES.heroStudents}
-                  alt="Students at Vision Academy Chitradurga preparing for NEET, JEE, and KCET examinations"
-                  className="w-full h-full lg:h-full object-cover"
-                  fallbackTitle="Vision Academy Study Hall"
-                />
+            <div className="lg:col-span-6">
+              <div
+                onMouseEnter={() => setIsHeroPaused(true)}
+                onMouseLeave={() => setIsHeroPaused(false)}
+                className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 aspect-[4/3]"
+              >
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeHeroSlide.src}
+                    initial={{opacity: 0, x: 24}}
+                    animate={{opacity: 1, x: 0}}
+                    exit={{opacity: 0, x: -24}}
+                    transition={{duration: 0.4, ease: [0.16, 1, 0.3, 1]}}
+                    className="w-full h-full"
+                  >
+                    <SafeImage
+                      src={activeHeroSlide.src}
+                      alt={activeHeroSlide.alt}
+                      className="w-full h-full object-cover"
+                      fallbackTitle="Vision Academy Study Hall"
+                    />
+                  </motion.div>
+                </AnimatePresence>
+
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#141B29]/75 via-[#141B29]/25 to-transparent"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/65 via-black/20 to-transparent"
                 />
 
-                <motion.div
-                  initial={{opacity: 0, y: -10}}
-                  animate={{opacity: 1, y: 0}}
-                  transition={{duration: 0.4, delay: 0.3, ease: [0.16, 1, 0.3, 1]}}
-                  className="absolute top-4 left-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border border-slate-200/90 dark:border-slate-700 rounded-xl px-4 py-2.5 shadow-sm"
-                >
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Chitradurga, Karnataka
+                <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between gap-3">
+                  <p className="text-xs font-medium text-white/95 truncate">
+                    {activeHeroSlide.caption}
                   </p>
-                  <p className="font-display text-sm font-bold text-[#D41922] dark:text-amber-400">
-                    15+ Years of Coaching
-                  </p>
-                </motion.div>
-
-                <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3">
-                  <motion.div
-                    initial={{opacity: 0, y: 12}}
-                    animate={{opacity: 1, y: 0}}
-                    transition={{duration: 0.4, delay: 0.35, ease: [0.16, 1, 0.3, 1]}}
-                    className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border border-slate-200/90 dark:border-slate-700 rounded-xl px-4 py-2.5 shadow-sm"
-                  >
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Competitive Tracks
-                    </p>
-                    <p className="font-display text-sm font-bold text-[#141B29] dark:text-white">
-                      NEET · JEE · KCET
-                    </p>
-                  </motion.div>
-
-                  <motion.div
-                    initial={{opacity: 0, y: 12}}
-                    animate={{opacity: 1, y: 0}}
-                    transition={{duration: 0.4, delay: 0.42, ease: [0.16, 1, 0.3, 1]}}
-                    className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border border-slate-200/90 dark:border-slate-700 rounded-xl px-4 py-2.5 shadow-sm"
-                  >
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Study Formats
-                    </p>
-                    <p className="font-display text-sm font-bold text-[#0284C7] dark:text-sky-400">
-                      Long-Term &amp; Crash Courses
-                    </p>
-                  </motion.div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {HERO_BANNER_SLIDES.map((slide, idx) => {
+                      const isActive = idx === heroSlideIndex;
+                      return (
+                        <button
+                          key={slide.src}
+                          type="button"
+                          onClick={() => setHeroSlideIndex(idx)}
+                          aria-label={`View slide ${idx + 1}: ${slide.caption}`}
+                          className={`h-1.5 rounded-full transition-all duration-300 ${
+                            isActive ? 'w-5 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-            </motion.div>
+            </div>
           </div>
 
-          {/* 4-Column Achievement Highlights Bar */}
-          <div className="mt-8 sm:mt-10 lg:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <AnimatedCard index={0} immediate>
-              <div className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 sm:p-6 shadow-2xs hover:border-[#D41922]/50 transition-colors">
-                <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#D41922] dark:text-red-400">
-                  <AnimatedCounter target={15} suffix="+" />
-                </p>
-                <p className="mt-1 text-xs sm:text-sm font-semibold text-[#141B29] dark:text-white">
-                  Years of Experience
-                </p>
-                <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">
-                  Dedicated coaching in Chitradurga
-                </p>
-              </div>
-            </AnimatedCard>
-
-            <AnimatedCard index={1} immediate>
-              <button
-                type="button"
-                onClick={() => onNavigate('courses', {course: 'NEET'})}
-                className="w-full h-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 sm:p-6 shadow-2xs hover:border-[#0EA5E9] transition-colors focus-visible:outline-2 focus-visible:outline-[#0284C7] flex flex-col justify-between"
-              >
-                <div>
-                  <p className="font-display text-xl sm:text-2xl font-extrabold text-[#0284C7] dark:text-sky-400">
-                    NEET
-                  </p>
-                  <p className="mt-1 text-xs sm:text-sm font-semibold text-[#141B29] dark:text-white">
-                    NEET Coaching
-                  </p>
-                  <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">
-                    Physics, Chemistry &amp; Biology
-                  </p>
-                </div>
-                {(() => {
-                  const c = coursesList.find((item) => item.id === 'NEET') || COURSES[0];
-                  return (
-                    <span className="mt-2.5 inline-flex w-fit items-center px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/50 border border-amber-200/90 dark:border-amber-800/70 font-mono text-[11px] font-bold text-amber-900 dark:text-amber-300 tabular-nums">
-                      {formatINR(Math.min(c.feeCrash, c.feeLongTerm))} –{' '}
-                      {formatINR(Math.max(c.feeCrash, c.feeLongTerm))}
-                    </span>
-                  );
-                })()}
-              </button>
-            </AnimatedCard>
-
-            <AnimatedCard index={2} immediate>
-              <button
-                type="button"
-                onClick={() => onNavigate('courses', {course: 'JEE'})}
-                className="w-full h-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 sm:p-6 shadow-2xs hover:border-[#D41922] transition-colors focus-visible:outline-2 focus-visible:outline-[#D41922] flex flex-col justify-between"
-              >
-                <div>
-                  <p className="font-display text-xl sm:text-2xl font-extrabold text-[#D41922] dark:text-red-400">
-                    JEE
-                  </p>
-                  <p className="mt-1 text-xs sm:text-sm font-semibold text-[#141B29] dark:text-white">
-                    JEE Coaching
-                  </p>
-                  <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">
-                    Physics, Chemistry &amp; Math
-                  </p>
-                </div>
-                {(() => {
-                  const c = coursesList.find((item) => item.id === 'JEE') || COURSES[1];
-                  return (
-                    <span className="mt-2.5 inline-flex w-fit items-center px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/50 border border-amber-200/90 dark:border-amber-800/70 font-mono text-[11px] font-bold text-amber-900 dark:text-amber-300 tabular-nums">
-                      {formatINR(Math.min(c.feeCrash, c.feeLongTerm))} –{' '}
-                      {formatINR(Math.max(c.feeCrash, c.feeLongTerm))}
-                    </span>
-                  );
-                })()}
-              </button>
-            </AnimatedCard>
-
-            <AnimatedCard index={3} immediate>
-              <button
-                type="button"
-                onClick={() => onNavigate('courses', {course: 'KCET'})}
-                className="w-full h-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 sm:p-6 shadow-2xs hover:border-[#F59E0B] transition-colors focus-visible:outline-2 focus-visible:outline-[#D97706] flex flex-col justify-between"
-              >
-                <div>
-                  <p className="font-display text-xl sm:text-2xl font-extrabold text-[#D97706] dark:text-amber-400">
-                    KCET
-                  </p>
-                  <p className="mt-1 text-xs sm:text-sm font-semibold text-[#141B29] dark:text-white">
-                    KCET Coaching
-                  </p>
-                  <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight">
-                    State entrance preparation
-                  </p>
-                </div>
-                {(() => {
-                  const c = coursesList.find((item) => item.id === 'KCET') || COURSES[2];
-                  return (
-                    <span className="mt-2.5 inline-flex w-fit items-center px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/50 border border-amber-200/90 dark:border-amber-800/70 font-mono text-[11px] font-bold text-amber-900 dark:text-amber-300 tabular-nums">
-                      {formatINR(Math.min(c.feeCrash, c.feeLongTerm))} –{' '}
-                      {formatINR(Math.max(c.feeCrash, c.feeLongTerm))}
-                    </span>
-                  );
-                })()}
-              </button>
-            </AnimatedCard>
+          {/* 3. Academy Highlights (Verified Data Only) */}
+          <div className="mt-10 pt-8 border-t border-slate-200/80 dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 gap-6">
+            <div>
+              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-white">
+                <AnimatedCounter target={15} suffix="+" />
+              </p>
+              <p className="mt-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">
+                Years of Coaching Experience
+              </p>
+            </div>
+            <div>
+              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-white">
+                NEET · JEE · KCET
+              </p>
+              <p className="mt-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">
+                Medical &amp; Engineering Streams
+              </p>
+            </div>
+            <div>
+              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-white">
+                Long-Term &amp; Crash
+              </p>
+              <p className="mt-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">
+                Flexible Batch Formats
+              </p>
+            </div>
+            <div>
+              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-white">
+                Chitradurga
+              </p>
+              <p className="mt-1 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">
+                Karnataka Campus
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Coaching Streams Preview */}
-      <section className="py-16 lg:py-20 bg-white dark:bg-[#090D16]">
+      {/* 2. Academy Overview (Vision, Mission & Teaching Philosophy) */}
+      <section className="py-16 lg:py-20 bg-white dark:bg-[#090D16] border-b border-slate-200/80 dark:border-slate-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-5">
+              <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 aspect-[4/3]">
+                <SafeImage
+                  src={IMAGES.aboutFaculty}
+                  alt="Senior Vision Academy faculty teaching physics concepts in the classroom"
+                  className="w-full h-full object-cover"
+                  fallbackTitle="Vision Academy Classroom"
+                />
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 space-y-6">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#C81E1E] dark:text-red-400">
+                  Academy Overview
+                </p>
+                <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
+                  Learn Today, Lead Tomorrow
+                </h2>
+                <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                  With 15 years of academic continuity in {ACADEMY_INFO.locationDisplay}, Vision
+                  Academy prepares aspiring medical and engineering students for NEET, JEE, and
+                  KCET through disciplined classroom instruction and personal mentoring.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#111827] p-4">
+                  <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-white">
+                    Our Vision
+                  </h3>
+                  <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Empower students in Chitradurga to compete confidently in national and state
+                    entrance examinations.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#111827] p-4">
+                  <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-white">
+                    Our Mission
+                  </h3>
+                  <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Deliver structured subject-wise coaching, consistent practice, and accessible
+                    faculty guidance.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#111827] p-4">
+                  <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-white">
+                    Teaching Philosophy
+                  </h3>
+                  <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Build conceptual clarity before exam speed, reinforced through regular revision
+                    and mock tests.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Courses & Programs */}
+      <section className="py-16 lg:py-20 bg-slate-50/50 dark:bg-[#0D1322]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
-              <p className="text-xs font-semibold tracking-wide text-[#D41922] dark:text-red-400">
-                Our Coaching Streams
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#C81E1E] dark:text-red-400">
+                Courses &amp; Programs
               </p>
-              <AnimatedHeading
-                as="h2"
-                withAccentBar
-                className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-[#141B29] dark:text-white tracking-tight"
-              >
+              <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
                 Focused Preparation for NEET, JEE &amp; KCET
-              </AnimatedHeading>
+              </h2>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('courses')}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#D41922] dark:text-amber-400 hover:text-[#141B29] dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#C81E1E] dark:text-red-400 hover:underline whitespace-nowrap shrink-0"
             >
-              <span>View All Course Details</span>
+              <span>Compare All Courses</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-            {coursesList.map((course, index) => (
-              <AnimatedCard key={course.id} index={index} className="flex">
-                <article className="group flex flex-col w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] overflow-hidden shadow-2xs hover:shadow-md transition-shadow duration-200">
-                  <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-900">
-                    <SafeImage
-                      src={course.image}
-                      alt={course.imageAlt}
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                    />
-                    <span className="absolute top-3 right-3 inline-flex items-center px-3 py-1 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border border-amber-300/90 dark:border-amber-700/80 font-mono text-xs font-extrabold text-amber-900 dark:text-amber-300 shadow-sm tabular-nums">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+            {coursesList.map((course) => (
+              <button
+                key={course.id}
+                type="button"
+                onClick={() => onNavigate('courses', {course: course.id})}
+                className="group text-left flex flex-col w-full h-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] overflow-hidden shadow-2xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C81E1E]"
+              >
+                <div className="w-full aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                  <SafeImage
+                    src={course.image}
+                    alt={course.imageAlt}
+                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                  />
+                </div>
+                <div className="p-6 flex flex-col flex-1 w-full">
+                  <div className="flex items-start justify-between gap-3 min-h-[2.25rem]">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 leading-snug">
+                      {course.subjects.join(' · ')}
+                    </span>
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/50 border border-amber-200/90 dark:border-amber-800/70 font-mono text-xs font-bold text-amber-900 dark:text-amber-300 tabular-nums shrink-0 whitespace-nowrap">
                       {formatINR(Math.min(course.feeCrash, course.feeLongTerm))} –{' '}
                       {formatINR(Math.max(course.feeCrash, course.feeLongTerm))}
                     </span>
                   </div>
-                  <div className="p-6 flex flex-col flex-1">
-                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                      {course.number}
-                      <span aria-hidden="true" className="mx-2 text-slate-300 dark:text-slate-600">
-                        /
-                      </span>
-                      {course.subjects.join(' · ')}
-                    </p>
-                    <h3 className="mt-2 font-display text-xl font-extrabold text-[#141B29] dark:text-white">
-                      {course.title} Coaching
-                    </h3>
-                    <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed flex-1">
-                      {course.description}
-                    </p>
 
-                    <div className="mt-4 rounded-xl border border-amber-200/90 dark:border-amber-800/70 bg-amber-50/75 dark:bg-amber-950/30 p-3">
-                      <div className="grid grid-cols-2 gap-2">
+                  <h3 className="mt-2.5 font-display text-xl font-bold text-[#0F172A] dark:text-white group-hover:text-[#C81E1E] dark:group-hover:text-red-400 transition-colors">
+                    {course.title} Coaching
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3">
+                    {course.description}
+                  </p>
+
+                  <div className="mt-auto pt-5 w-full">
+                    <div className="rounded-lg border border-amber-200/90 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/25 p-3.5">
+                      <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-900/70 dark:text-amber-300/80">
+                          <p className="text-[11px] font-medium text-amber-900/75 dark:text-amber-300/80">
                             Crash Course
                           </p>
-                          <p className="font-mono text-sm font-extrabold text-[#141B29] dark:text-white tabular-nums">
+                          <p className="mt-0.5 font-mono text-sm font-bold text-[#0F172A] dark:text-white tabular-nums">
                             {formatINR(course.feeCrash)}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-900/70 dark:text-amber-300/80">
+                          <p className="text-[11px] font-medium text-amber-900/75 dark:text-amber-300/80">
                             Long-Term
                           </p>
-                          <p className="font-mono text-sm font-extrabold text-[#141B29] dark:text-white tabular-nums">
+                          <p className="mt-0.5 font-mono text-sm font-bold text-[#0F172A] dark:text-white tabular-nums">
                             {formatINR(course.feeLongTerm)}
                           </p>
                         </div>
                       </div>
-                      <div className="mt-2 pt-2 border-t border-amber-200/70 dark:border-amber-800/50 flex items-center justify-between text-[11px]">
-                        <span className="font-medium text-slate-700 dark:text-slate-300">
-                          Seat Deposit:{' '}
-                          <strong className="font-mono text-amber-900 dark:text-amber-300">
-                            {formatINR(course.registrationFee)}
-                          </strong>
-                        </span>
-                        <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                          Admissions Open
-                        </span>
+                      <div className="mt-2.5 pt-2 border-t border-amber-200/70 dark:border-amber-800/50 flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300">
+                        <span>Seat Deposit</span>
+                        <strong className="font-mono text-amber-900 dark:text-amber-300 tabular-nums">
+                          {formatINR(course.registrationFee)}
+                        </strong>
                       </div>
                     </div>
 
-                    <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('courses', {course: course.id})}
-                        className={`text-sm font-semibold ${course.accentText} hover:text-[#141B29] dark:hover:text-white transition-colors whitespace-nowrap`}
-                      >
-                        Explore {course.title}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('admission', {course: course.id})}
-                        className={`px-4 py-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r ${course.accentGradient} hover:brightness-110 transition-all whitespace-nowrap`}
-                      >
-                        Apply Now
-                      </button>
+                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-[#C81E1E] dark:text-red-400">
+                      <span>View {course.title} Course Details</span>
+                      <ArrowRight
+                        className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"
+                        aria-hidden="true"
+                      />
                     </div>
                   </div>
-                </article>
-              </AnimatedCard>
+                </div>
+              </button>
             ))}
+          </div>
+
+          {/* Program Formats: Long-Term & Crash Course */}
+          <div className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-7 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <Compass className="w-5 h-5 text-[#0284C7] dark:text-sky-400" aria-hidden="true" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Comprehensive Track
+                  </span>
+                </div>
+                <h3 className="mt-3 font-display text-xl font-bold text-[#0F172A] dark:text-white">
+                  Long-Term Program
+                </h3>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Extended preparation schedule featuring systematic subject-wise learning, deep
+                  concept development, and regular practice cycles.
+                </p>
+                <ul className="mt-4 space-y-2 text-sm text-slate-700 dark:text-slate-200">
+                  <li className="flex items-center gap-2.5">
+                    <CheckCircle2
+                      className="w-4 h-4 text-[#0284C7] dark:text-sky-400 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>Systematic subject-wise learning</span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <CheckCircle2
+                      className="w-4 h-4 text-[#0284C7] dark:text-sky-400 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>Regular practice and revision cycles</span>
+                  </li>
+                </ul>
+              </div>
+              <div className="mt-6">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('programs', {program: 'Long-Term'})}
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#0284C7] dark:text-sky-400 hover:underline"
+                >
+                  <span>View Long-Term Program</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-7 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <Zap className="w-5 h-5 text-[#D97706] dark:text-amber-400" aria-hidden="true" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Intensive Track
+                  </span>
+                </div>
+                <h3 className="mt-3 font-display text-xl font-bold text-[#0F172A] dark:text-white">
+                  Crash Course
+                </h3>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Intensive examination preparation built for rapid concept revision, high-weightage
+                  topic focus, and practice-oriented learning.
+                </p>
+                <ul className="mt-4 space-y-2 text-sm text-slate-700 dark:text-slate-200">
+                  <li className="flex items-center gap-2.5">
+                    <CheckCircle2
+                      className="w-4 h-4 text-[#D97706] dark:text-amber-400 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>Important topic &amp; quick concept revision</span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <CheckCircle2
+                      className="w-4 h-4 text-[#D97706] dark:text-amber-400 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>Practice-oriented exam preparation</span>
+                  </li>
+                </ul>
+              </div>
+              <div className="mt-6">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('programs', {program: 'Crash Course'})}
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#D97706] dark:text-amber-400 hover:underline"
+                >
+                  <span>View Crash Course</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Achievers Automatic Slideshow */}
-      <AchieversSlideshow />
-
-      {/* Why Choose Us Section */}
-      <section className="py-16 lg:py-20 bg-white dark:bg-[#090D16] border-t border-slate-100 dark:border-slate-800/80">
+      {/* 5. Why Choose Vision Academy */}
+      <section className="py-16 lg:py-20 bg-white dark:bg-[#090D16] border-t border-slate-200/80 dark:border-slate-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wide text-[#0284C7] dark:text-sky-400">
-              Why Choose Us
+          <div className="max-w-2xl mb-10">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#C81E1E] dark:text-red-400">
+              Institute Strengths
             </p>
-            <AnimatedHeading
-              as="h2"
-              withAccentBar
-              className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-[#141B29] dark:text-white tracking-tight"
-            >
-              Built Around Structured Learning &amp; Academic Guidance
-            </AnimatedHeading>
-            <p className="mt-4 text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              Every aspect of Vision Academy is structured to help students in Chitradurga build
-              lasting conceptual understanding and steady examination confidence.
-            </p>
+            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
+              Why Students Choose Vision Academy
+            </h2>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {WHY_CHOOSE_FEATURES.map((item, index) => {
-              const Icon = FEATURE_ICONS[item.id];
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {WHY_CHOOSE_FEATURES.map((item) => {
+              const Icon = FEATURE_ICONS[item.id] || Award;
               return (
-                <AnimatedCard key={item.id} index={index}>
-                  <div className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 shadow-2xs hover:shadow-sm transition-shadow">
-                    <div
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center ${TONE_STYLES[item.tone]}`}
-                    >
-                      <Icon className="w-5 h-5" aria-hidden="true" />
-                    </div>
-                    <h3 className="mt-5 font-display text-lg font-bold text-[#141B29] dark:text-white">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {item.description}
-                    </p>
+                <div
+                  key={item.id}
+                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-[#111827] p-6"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#0F172A] dark:text-slate-200 flex items-center justify-center">
+                    <Icon className="w-5 h-5" aria-hidden="true" />
                   </div>
-                </AnimatedCard>
+                  <h3 className="mt-4 font-display text-base font-bold text-[#0F172A] dark:text-white">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* Long-Term & Crash Course Comparison Callout */}
-      <section className="py-16 lg:py-20 bg-slate-50/70 dark:bg-[#0D1322] border-y border-slate-100 dark:border-slate-800/80">
+      {/* 6. Learning Methodology */}
+      <section className="py-16 lg:py-20 bg-slate-50/70 dark:bg-[#0D1322] border-t border-slate-200/80 dark:border-slate-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
-            <AnimatedCard index={0} className="flex">
-              <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-7 sm:p-8 flex flex-col justify-between shadow-2xs">
-                <div>
-                  <div className="flex items-center gap-3 text-[#0284C7] dark:text-sky-400">
-                    <Compass className="w-5 h-5" aria-hidden="true" />
-                    <span className="text-xs font-semibold">Comprehensive Track</span>
-                  </div>
-                  <h3 className="mt-3 font-display text-2xl font-extrabold text-[#141B29] dark:text-white">
-                    Long-Term Program
-                  </h3>
-                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Extended preparation schedule featuring systematic subject-wise learning, deep
-                    concept development, and regular practice cycles.
-                  </p>
-                  <ul className="mt-5 space-y-2.5 text-sm text-[#141B29] dark:text-slate-200">
-                    <li className="flex items-center gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#0284C7] dark:text-sky-400 shrink-0" aria-hidden="true" />
-                      <span>Systematic subject-wise learning</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#0284C7] dark:text-sky-400 shrink-0" aria-hidden="true" />
-                      <span>Regular practice and revision</span>
-                    </li>
-                  </ul>
-                </div>
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('programs', {program: 'Long-Term'})}
-                    className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#0284C7] to-[#0EA5E9] hover:brightness-110 transition-all whitespace-nowrap"
-                  >
-                    Explore Long-Term
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('contact', {program: 'Long-Term'})}
-                    className="px-5 py-2.5 rounded-xl text-sm font-semibold text-[#141B29] dark:text-slate-100 border border-slate-300 dark:border-slate-700 hover:border-[#0284C7] dark:hover:border-sky-400 hover:text-[#0284C7] dark:hover:text-sky-400 transition-colors whitespace-nowrap"
-                  >
-                    Enquire Now
-                  </button>
-                </div>
-              </div>
-            </AnimatedCard>
+          <div className="max-w-2xl mb-10">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#C81E1E] dark:text-red-400">
+              How Students Learn
+            </p>
+            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
+              Our Four-Stage Learning Methodology
+            </h2>
+            <p className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-slate-300">
+              A consistent weekly cycle connecting classroom instruction, printed practice modules,
+              assessments, and faculty mentoring.
+            </p>
+          </div>
 
-            <AnimatedCard index={1} className="flex">
-              <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-7 sm:p-8 flex flex-col justify-between shadow-2xs">
-                <div>
-                  <div className="flex items-center gap-3 text-[#D97706] dark:text-amber-400">
-                    <Zap className="w-5 h-5" aria-hidden="true" />
-                    <span className="text-xs font-semibold">Intensive Track</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {METHODOLOGY_STEPS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.step}
+                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-[#0F172A] dark:text-slate-200 flex items-center justify-center">
+                      <Icon className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <span className="font-mono text-xs font-bold text-slate-400 dark:text-slate-500">
+                      {item.step}
+                    </span>
                   </div>
-                  <h3 className="mt-3 font-display text-2xl font-extrabold text-[#141B29] dark:text-white">
-                    Crash Course
+                  <h3 className="mt-4 font-display text-base font-bold text-[#0F172A] dark:text-white">
+                    {item.title}
                   </h3>
-                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Intensive examination preparation built for rapid concept revision, important
-                    topic focus, and practice-oriented learning.
+                  <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {item.description}
                   </p>
-                  <ul className="mt-5 space-y-2.5 text-sm text-[#141B29] dark:text-slate-200">
-                    <li className="flex items-center gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#D97706] dark:text-amber-400 shrink-0" aria-hidden="true" />
-                      <span>Important topic &amp; quick concept revision</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#D97706] dark:text-amber-400 shrink-0" aria-hidden="true" />
-                      <span>Practice-oriented exam preparation</span>
-                    </li>
-                  </ul>
                 </div>
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('programs', {program: 'Crash Course'})}
-                    className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#D97706] to-[#F59E0B] hover:brightness-105 transition-all whitespace-nowrap"
-                  >
-                    Explore Crash Course
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('contact', {program: 'Crash Course'})}
-                    className="px-5 py-2.5 rounded-xl text-sm font-semibold text-[#141B29] dark:text-slate-100 border border-slate-300 dark:border-slate-700 hover:border-[#D97706] dark:hover:border-amber-400 hover:text-[#D97706] dark:hover:text-amber-400 transition-colors whitespace-nowrap"
-                  >
-                    Enquire Now
-                  </button>
-                </div>
-              </div>
-            </AnimatedCard>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Chitradurga, Karnataka Location & Heritage Showcase (Towards Bottom of Homepage) */}
-      <section
-        aria-label="Vision Academy Location in Chitradurga, Karnataka"
-        className="py-16 lg:py-20 bg-white dark:bg-[#090D16]"
-      >
+      {/* 7. Student Achievements & Results */}
+      <AchieversSlideshow onViewAllResults={() => onNavigate('achievers')} />
+
+      {/* 8. Faculty & Mentorship */}
+      <section className="py-16 lg:py-20 bg-white dark:bg-[#090D16] border-t border-slate-200/80 dark:border-slate-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-            <div className="max-w-2xl">
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#D41922] dark:text-amber-400">
-                <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Our Campus Location · {ACADEMY_INFO.locationDisplay}</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#C81E1E] dark:text-red-400">
+                Faculty &amp; Mentorship
               </p>
-              <AnimatedHeading
-                as="h2"
-                withAccentBar
-                className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-[#141B29] dark:text-white tracking-tight"
-              >
-                Proudly Serving Aspirants in Chitradurga, Karnataka
-              </AnimatedHeading>
-              <p className="mt-4 text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                Located in the historic Fort City of Chitradurga, Karnataka, Vision Academy blends
-                15 years of disciplined academic mentorship with an accessible, student-friendly
-                learning environment.
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
+                Dedicated Subject Mentors Across Science Streams
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                Our Physics, Chemistry, Biology, and Mathematics departments focus on step-by-step
+                concept instruction and small-group doubt-clearing support.
               </p>
+
+              {/* Clearly Identified Placeholder for Individual Faculty Profiles */}
+              <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#111827] p-5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Faculty Profiles — Pending Verified Details
+                </p>
+                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Verified faculty names, qualifications, teaching experience, and portraits will be
+                  published here once provided by the Vision Academy administration.
+                </p>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <a
-                href={ACADEMY_INFO.phoneHref}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#141B29] dark:text-white bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-[#D41922] transition-colors whitespace-nowrap"
-              >
-                <Phone className="w-4 h-4 text-[#D41922] dark:text-red-400" aria-hidden="true" />
-                <span className="font-mono tabular-nums">{ACADEMY_INFO.phoneDisplay}</span>
-              </a>
-              <a
-                href={ACADEMY_INFO.emailHref}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#0284C7] dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 hover:brightness-95 transition-all whitespace-nowrap"
-              >
-                <Mail className="w-4 h-4" aria-hidden="true" />
-                <span>{ACADEMY_INFO.email}</span>
-              </a>
+            <div className="lg:col-span-6">
+              <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 aspect-[16/10]">
+                <SafeImage
+                  src={IMAGES.gallerySession}
+                  alt="Faculty mentoring students during a small-group doubt-clearing session"
+                  className="w-full h-full object-cover"
+                  fallbackTitle="Faculty Doubt-Clearing Session"
+                />
+              </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {/* Wide Chitradurga Fort Vista */}
-            <AnimatedCard index={0} className="lg:col-span-7 flex">
-              <figure className="group relative w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 shadow-sm min-h-[280px] sm:min-h-[360px]">
-                <SafeImage
-                  src={IMAGES.chitradurgaFort}
-                  alt="Panoramic golden hour view of historic Chitradurga Fort in Karnataka"
-                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
-                  fallbackTitle="Chitradurga Fort, Karnataka"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/80 via-black/35 to-transparent"
-                />
-                <figcaption className="absolute bottom-4 left-4 right-4 text-white">
-                  <p className="text-xs font-semibold text-amber-300">
-                    Chitradurga, Karnataka
-                  </p>
-                  <p className="mt-0.5 font-display text-lg sm:text-xl font-bold">
-                    Iconic Heritage of the Fort City — Inspiring Determination &amp; Excellence
-                  </p>
-                </figcaption>
-              </figure>
-            </AnimatedCard>
+      {/* 9. Student & Parent Testimonials */}
+      <section className="py-14 lg:py-16 bg-slate-50/70 dark:bg-[#0D1322] border-t border-slate-200/80 dark:border-slate-800/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-8">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#C81E1E] dark:text-red-400">
+              Student &amp; Parent Voices
+            </p>
+            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
+              Testimonials
+            </h2>
+          </div>
 
-            {/* Chitradurga Academic Campus Boulevard */}
-            <AnimatedCard index={1} className="lg:col-span-5 flex">
-              <figure className="group relative w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 shadow-sm min-h-[280px] sm:min-h-[360px]">
-                <SafeImage
-                  src={IMAGES.chitradurgaCampus}
-                  alt="Academic boulevard and hillside view in Chitradurga, Karnataka"
-                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
-                  fallbackTitle="Chitradurga Academic Environment"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/80 via-black/35 to-transparent"
-                />
-                <figcaption className="absolute bottom-4 left-4 right-4 text-white">
-                  <p className="text-xs font-semibold text-sky-300">
-                    Vision Academy Campus
-                  </p>
-                  <p className="mt-0.5 font-display text-lg font-bold">
-                    Focused Classrooms in Chitradurga, Karnataka
-                  </p>
-                </figcaption>
-              </figure>
-            </AnimatedCard>
+          <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111827] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <div className="w-11 h-11 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
+              <MessageSquareQuote className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Verified Testimonials — Pending Client Submission
+              </p>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Genuine student and parent feedback with verified batch details will be displayed
+                here once submitted by Vision Academy.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 10. Frequently Asked Questions */}
+      <section className="py-16 lg:py-20 bg-white dark:bg-[#090D16] border-t border-slate-200/80 dark:border-slate-800/80">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-10">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#C81E1E] dark:text-red-400">
+              Frequently Asked Questions
+            </p>
+            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
+              Admissions, Courses &amp; Fee Details
+            </h2>
+          </div>
+
+          <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#111827]">
+            {HOME_FAQS.map((faq, index) => {
+              const isOpen = openFaqIndex === index;
+              return (
+                <div key={faq.question}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaqIndex(isOpen ? null : index)}
+                    className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-50/80 dark:hover:bg-slate-900/50 transition-colors"
+                  >
+                    <span className="font-display text-sm sm:text-base font-semibold text-[#0F172A] dark:text-white">
+                      {faq.question}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-6 pb-5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {faq.answer}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

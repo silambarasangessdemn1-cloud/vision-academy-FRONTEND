@@ -331,12 +331,15 @@ async function startServer() {
   app.use('/api', notFound);
   app.use('/api', errorHandler);
 
+  let viteInstance: {close: () => Promise<void>} | null = null;
+
   if (process.env.NODE_ENV !== 'production') {
     const {createServer} = await import('vite');
     const vite = await createServer({
       server: {middlewareMode: true},
       appType: 'spa',
     });
+    viteInstance = vite;
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
@@ -351,9 +354,20 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Vision Academy server running on http://0.0.0.0:${PORT}`);
   });
+
+  const shutdown = async () => {
+    server.close();
+    if (viteInstance) {
+      await viteInstance.close().catch(() => {});
+    }
+    process.exit(0);
+  };
+
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
 }
 
 startServer();

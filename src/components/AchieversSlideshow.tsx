@@ -1,203 +1,140 @@
-import {useEffect, useState} from 'react';
-import {AnimatePresence, motion} from 'motion/react';
-import {Award, ChevronLeft, ChevronRight, Pause, Play} from 'lucide-react';
+import {useState} from 'react';
+import {ArrowRight} from 'lucide-react';
 import {ACHIEVERS_SLIDESHOW} from '../data/academyData';
-import {AnimatedHeading} from './MotionPrimitives';
+import {CourseOption} from '../types';
 import {SafeImage} from './SafeImage';
 
-export function AchieversSlideshow() {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+interface AchieversSlideshowProps {
+  onViewAllResults?: () => void;
+}
 
-  const total = ACHIEVERS_SLIDESHOW.length;
-  const activeSlide = ACHIEVERS_SLIDESHOW[currentIndex];
+type ExamFilter = 'ALL' | CourseOption;
 
-  useEffect(() => {
-    if (isPaused || total <= 1) return;
-    const timer = window.setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % total);
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [isPaused, total]);
+const EXAM_TABS: {id: ExamFilter; label: string}[] = [
+  {id: 'ALL', label: 'All Results'},
+  {id: 'NEET', label: 'NEET'},
+  {id: 'JEE', label: 'JEE'},
+  {id: 'KCET', label: 'KCET'},
+];
 
-  const handlePrev = () => {
-    setCurrentIndex((prev) => (prev - 1 + total) % total);
-  };
+export function AchieversSlideshow({onViewAllResults}: AchieversSlideshowProps = {}) {
+  const [selectedExam, setSelectedExam] = useState<ExamFilter>('ALL');
 
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev + 1) % total);
-  };
+  const filteredAchievers =
+    selectedExam === 'ALL'
+      ? ACHIEVERS_SLIDESHOW
+      : ACHIEVERS_SLIDESHOW.filter((item) => item.exam === selectedExam);
 
   return (
     <section
-      aria-label="Vision Academy Achievers"
-      className="py-16 lg:py-20 bg-slate-50/75 dark:bg-[#0D1322] border-t border-slate-100 dark:border-slate-800/80"
+      aria-label="Vision Academy Student Results"
+      className="py-16 lg:py-20 bg-slate-50 dark:bg-[#0D1322] border-t border-slate-200/80 dark:border-slate-800/80"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Section Header + Exam Filter Tabs */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-          <div>
-            <p className="text-xs font-semibold tracking-wide text-[#D41922] dark:text-red-400">
-              Pride of Vision Academy · Chitradurga
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#C81E1E] dark:text-red-400">
+              Student Results
             </p>
-            <AnimatedHeading
-              as="h2"
-              withAccentBar
-              className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-[#141B29] dark:text-white tracking-tight"
-            >
+            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
               Our Achievers &amp; Examination Ranks
-            </AnimatedHeading>
+            </h2>
+            <p className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-slate-300">
+              Verified student performances across NEET, JEE, and KCET batches in Chitradurga.
+            </p>
           </div>
 
-          <div className="flex items-center gap-2.5 self-start md:self-auto">
-            <button
-              type="button"
-              onClick={() => setIsPaused((prev) => !prev)}
-              aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'}
-              className="inline-flex items-center gap-1.5 px-3.5 h-11 rounded-xl text-xs font-semibold text-[#141B29] dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-[#D41922] dark:hover:border-amber-400 transition-colors"
+          <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
+            <div
+              role="tablist"
+              aria-label="Filter results by examination"
+              className="inline-flex items-center gap-1 p-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
             >
-              {isPaused ? (
-                <>
-                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Play</span>
-                </>
-              ) : (
-                <>
-                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Pause</span>
-                </>
-              )}
-            </button>
+              {EXAM_TABS.map((tab) => {
+                const isActive = selectedExam === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setSelectedExam(tab.id)}
+                    className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                      isActive
+                        ? 'bg-[#0F172A] dark:bg-white text-white dark:text-[#0F172A]'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
 
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Previous achiever"
-              className="w-11 h-11 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#141B29] dark:text-slate-200 hover:border-[#D41922] dark:hover:border-amber-400 flex items-center justify-center transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next achiever"
-              className="w-11 h-11 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#141B29] dark:text-slate-200 hover:border-[#D41922] dark:hover:border-amber-400 flex items-center justify-center transition-colors"
-            >
-              <ChevronRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+            {onViewAllResults && (
+              <button
+                type="button"
+                onClick={onViewAllResults}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#C81E1E] dark:text-red-400 hover:underline whitespace-nowrap"
+              >
+                <span>View All Results</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Main Interactive Slideshow Card */}
-        <div
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] overflow-hidden shadow-sm"
-        >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeSlide.id}
-              initial={{opacity: 0, x: 16}}
-              animate={{opacity: 1, x: 0}}
-              exit={{opacity: 0, x: -16}}
-              transition={{duration: 0.32, ease: [0.16, 1, 0.3, 1]}}
-              className="grid grid-cols-1 lg:grid-cols-12 items-stretch"
+        {/* Results Cards Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {filteredAchievers.map((achiever) => (
+            <article
+              key={achiever.id}
+              className="flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] overflow-hidden shadow-2xs hover:shadow-sm transition-shadow"
             >
-              {/* Achiever Photograph */}
-              <div className="lg:col-span-5 bg-slate-100 dark:bg-slate-900 aspect-[4/3] lg:aspect-auto lg:min-h-[390px] relative overflow-hidden">
+              {/* Student Portrait */}
+              <div className="aspect-[4/3] bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-100 dark:border-slate-800">
                 <SafeImage
-                  src={activeSlide.image}
-                  alt={activeSlide.imageAlt}
+                  src={achiever.image}
+                  alt={achiever.imageAlt}
                   className="w-full h-full object-cover object-top"
-                  fallbackTitle={activeSlide.name}
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/55 via-black/15 to-transparent lg:hidden"
+                  fallbackTitle={achiever.name}
                 />
               </div>
 
-              {/* Achiever Result Details */}
-              <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
+              {/* Result Details */}
+              <div className="p-5 flex flex-col flex-1 justify-between">
                 <div>
-                  <p className={`text-xs font-semibold tracking-wide ${activeSlide.accentText}`}>
-                    {activeSlide.exam} Examination
-                    <span aria-hidden="true" className="mx-2 text-slate-300 dark:text-slate-600">
-                      ·
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className={`font-bold uppercase tracking-wide ${achiever.accentText}`}>
+                      {achiever.exam}
                     </span>
-                    {activeSlide.programTrack} Track
-                  </p>
-
-                  <h3 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-[#141B29] dark:text-white">
-                    {activeSlide.name}
-                  </h3>
-
-                  <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div
-                      className={`rounded-xl border ${activeSlide.accentBorder} bg-slate-50/80 dark:bg-slate-900/70 p-4`}
-                    >
-                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        Examination Result
-                      </p>
-                      <p className="mt-1 font-mono text-xl sm:text-2xl font-extrabold text-[#141B29] dark:text-white tabular-nums">
-                        {activeSlide.result}
-                      </p>
-                    </div>
-
-                    <div
-                      className={`rounded-xl border ${activeSlide.accentBorder} bg-slate-50/80 dark:bg-slate-900/70 p-4`}
-                    >
-                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        Rank &amp; Recognition
-                      </p>
-                      <p className={`mt-1 font-display text-lg font-bold ${activeSlide.accentText}`}>
-                        {activeSlide.rank}
-                      </p>
-                    </div>
+                    <span className="text-slate-500 dark:text-slate-400 font-medium">
+                      {achiever.programTrack}
+                    </span>
                   </div>
 
-                  <div className="mt-6 flex items-start gap-3">
-                    <Award
-                      className="w-5 h-5 text-[#F59E0B] shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
-                    <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {activeSlide.achievement}
+                  <h3 className="mt-2 font-display text-lg font-bold text-[#0F172A] dark:text-white leading-snug">
+                    {achiever.name}
+                  </h3>
+
+                  {/* Score & Rank Box */}
+                  <div className="mt-3.5 rounded-lg bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2.5">
+                    <p className="font-mono text-base font-extrabold text-[#0F172A] dark:text-white tabular-nums">
+                      {achiever.result}
+                    </p>
+                    <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                      {achiever.rank}
                     </p>
                   </div>
                 </div>
 
-                {/* Slide Selector Strip */}
-                <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {ACHIEVERS_SLIDESHOW.map((slide, idx) => {
-                      const isCurrent = idx === currentIndex;
-                      return (
-                        <button
-                          key={slide.id}
-                          type="button"
-                          onClick={() => setCurrentIndex(idx)}
-                          aria-label={`View achiever ${slide.name}`}
-                          aria-current={isCurrent ? 'true' : undefined}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-                            isCurrent
-                              ? 'bg-[#D41922] text-white shadow-2xs'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                          }`}
-                        >
-                          {slide.name.split(' ')[0]} · {slide.exam}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-                    0{currentIndex + 1} / 0{total}
-                  </span>
-                </div>
+                <p className="mt-3.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3">
+                  {achiever.achievement}
+                </p>
               </div>
-            </motion.div>
-          </AnimatePresence>
+            </article>
+          ))}
         </div>
       </div>
     </section>

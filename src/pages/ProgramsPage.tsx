@@ -285,7 +285,7 @@ export function ProgramsPage({
                       )}
                     </div>
 
-                    <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-3">
+                    <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800">
                       <button
                         type="button"
                         onClick={() =>
@@ -294,30 +294,10 @@ export function ProgramsPage({
                             program: (program.code as ProgramOption) || 'Long-Term',
                           })
                         }
-                        className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white transition-all whitespace-nowrap ${
-                          isCrash
-                            ? 'bg-gradient-to-r from-[#D97706] to-[#F59E0B] hover:brightness-105'
-                            : 'bg-gradient-to-r from-[#0284C7] to-[#0EA5E9] hover:brightness-110'
-                        }`}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#C81E1E] hover:bg-[#B91C1C] transition-colors whitespace-nowrap"
                       >
                         <span>Apply for {program.code}</span>
                         <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onNavigate('contact', {
-                            course: initialCourse,
-                            program: (program.code as ProgramOption) || 'Long-Term',
-                          })
-                        }
-                        className={`px-5 py-3 rounded-xl text-sm font-semibold text-[#141B29] dark:text-slate-100 border border-slate-300 dark:border-slate-700 transition-colors whitespace-nowrap ${
-                          isCrash
-                            ? 'hover:border-[#D97706] dark:hover:border-amber-400 hover:text-[#D97706] dark:hover:text-amber-400'
-                            : 'hover:border-[#0284C7] dark:hover:border-sky-400 hover:text-[#0284C7] dark:hover:text-sky-400'
-                        }`}
-                      >
-                        Enquire Now
                       </button>
                     </div>
                   </div>

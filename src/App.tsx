@@ -11,6 +11,7 @@ import {AdminAuthProvider} from './admin/context/AdminAuthContext';
 import {AdminRouter} from './admin/AdminRouter';
 import {PAGE_SEO} from './data/academyData';
 import {AboutPage} from './pages/AboutPage';
+import {AchieversPage} from './pages/AchieversPage';
 import {AdmissionPage} from './pages/AdmissionPage';
 import {ContactPage} from './pages/ContactPage';
 import {CoursesPage} from './pages/CoursesPage';
@@ -24,6 +25,7 @@ const VALID_PAGES: PageId[] = [
   'about',
   'courses',
   'programs',
+  'achievers',
   'gallery',
   'admission',
   'contact',
@@ -251,6 +253,7 @@ function AppContent() {
                     onNavigate={navigate}
                   />
                 )}
+                {currentPage === 'achievers' && <AchieversPage onNavigate={navigate} />}
                 {currentPage === 'gallery' && <GalleryPage />}
                 {currentPage === 'admission' && (
                   <AdmissionPage
@@ -265,9 +268,9 @@ function AppContent() {
                   />
                 )}
 
-                {currentPage !== 'admission' && (
+                {/* {currentPage !== 'admission' && (
                   <AdmissionBannerSection onNavigate={navigate} />
-                )}
+                )} */}
               </motion.div>
             </AnimatePresence>
           </main>

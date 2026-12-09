@@ -3,6 +3,7 @@ export type PageId =
   | 'about'
   | 'courses'
   | 'programs'
+  | 'achievers'
   | 'gallery'
   | 'admission'
   | 'contact';

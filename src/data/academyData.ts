@@ -56,6 +56,11 @@ export const PAGE_SEO: Record<PageId, {title: string; description: string}> = {
     description:
       'Compare Long-Term Programs and Crash Courses at Vision Academy, Chitradurga with structured coaching schedules.',
   },
+  achievers: {
+    title: 'Student Results & Achievers – NEET, JEE & KCET | Vision Academy',
+    description:
+      'Explore Vision Academy student results, top ranks, and examination achievements across NEET, JEE, and KCET in Chitradurga, Karnataka.',
+  },
   gallery: {
     title: 'Campus & Classroom Gallery | Vision Academy Chitradurga',
     description:

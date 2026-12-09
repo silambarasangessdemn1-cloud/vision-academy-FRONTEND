@@ -346,44 +346,22 @@ export function CoursesPage({initialCourse, onNavigate}: CoursesPageProps) {
                         </div>
                       </div>
 
-                      {/* Course Action Buttons */}
-                      <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
-                        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onNavigate('programs', {course: course.id, program: 'Long-Term'})
-                            }
-                            className="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#141B29] dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-center whitespace-nowrap"
-                          >
-                            Long-Term
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onNavigate('programs', {course: course.id, program: 'Crash Course'})
-                            }
-                            className="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#141B29] dark:text-slate-100 border border-slate-300 dark:border-slate-700 hover:border-[#D41922] dark:hover:border-amber-400 hover:text-[#D41922] dark:hover:text-amber-400 transition-colors text-center whitespace-nowrap"
-                          >
-                            Crash Course
-                          </button>
-                        </div>
-
+                      {/* Course Action */}
+                      <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                         <button
                           type="button"
-                          onClick={() => onNavigate('contact', {course: course.id})}
-                          className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#0284C7] dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors text-center whitespace-nowrap"
+                          onClick={() => onNavigate('programs', {course: course.id})}
+                          className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white transition-colors text-left whitespace-nowrap"
                         >
-                          Enquire Now
+                          View Long-Term &amp; Crash Tracks
                         </button>
 
                         <button
                           type="button"
                           onClick={() => onNavigate('admission', {course: course.id})}
-                          className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r ${course.accentGradient} hover:brightness-110 transition-all whitespace-nowrap sm:ml-auto`}
+                          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#C81E1E] hover:bg-[#B91C1C] transition-colors whitespace-nowrap"
                         >
-                          <span>Apply for Admission</span>
+                          <span>Apply for {course.title}</span>
                           <ArrowRight className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
