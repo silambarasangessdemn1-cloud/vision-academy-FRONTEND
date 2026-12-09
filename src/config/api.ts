@@ -77,12 +77,6 @@ export const API_ENDPOINTS = {
   gallery: `${API_BASE}/gallery`,
   admission: `${API_BASE}/admission`,
 
-  // Public User Authentication
-  authMe: `${API_BASE}/auth/me`,
-  authLogin: `${API_BASE}/auth/login`,
-  authSignup: `${API_BASE}/auth/signup`,
-  authLogout: `${API_BASE}/auth/logout`,
-
   // Course Registrations
   registrations: `${API_BASE}/registrations`,
 

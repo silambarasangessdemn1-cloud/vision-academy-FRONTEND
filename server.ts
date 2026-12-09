@@ -7,8 +7,6 @@ import express, {type Request, type Response} from 'express';
 // @ts-ignore
 import {connectDB} from '../backend/config/db.js';
 // @ts-ignore
-import authRoutes from '../backend/routes/authRoutes.js';
-// @ts-ignore
 import adminRoutes from '../backend/routes/adminRoutes.js';
 // @ts-ignore
 import courseRoutes from '../backend/routes/courseRoutes.js';
@@ -74,7 +72,6 @@ async function startServer() {
   connectDB();
 
   // Mount Vision Academy Backend APIs
-  app.use('/api/auth', authRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/courses', courseRoutes);
   app.use('/api/programs', programRoutes);
