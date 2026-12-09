@@ -110,7 +110,7 @@ export function Navbar({ currentPage, theme, onToggleTheme, onNavigate }: Navbar
             : 'bg-white dark:bg-[#0B1220] border-b border-slate-200/80 dark:border-slate-800/80'
           }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[70px] flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
           {/* Brand Identity */}
           <button
             type="button"
@@ -118,11 +118,11 @@ export function Navbar({ currentPage, theme, onToggleTheme, onNavigate }: Navbar
             className="group flex items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D41922] rounded-lg shrink-0"
             aria-label="Vision Academy Home"
           >
-            <div className="shrink-0 flex items-center justify-center p-1 ">
+            <div className="shrink-0 flex items-center justify-center">
               <img
                 src={ACADEMY_INFO.logoPath}
                 alt="Vision Academy Logo"
-                className="w-9 h-9 object-contain"
+                className="w-12 h-12 sm:w-14 sm:h-14 object-contain"
               />
             </div>
 
