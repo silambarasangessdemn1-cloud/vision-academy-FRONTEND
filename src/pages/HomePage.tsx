@@ -142,92 +142,66 @@ export function HomePage({onNavigate}: HomePageProps) {
 
   return (
     <div className="bg-white dark:bg-[#090D16] transition-colors duration-200">
-      {/* 1. Hero Section (One Primary Admission Enquiry CTA) */}
-      <section className="border-b border-slate-200/80 dark:border-slate-800/80 bg-slate-50/60 dark:bg-[#0B1220]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-6 space-y-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#C81E1E] dark:text-red-400">
-                {ACADEMY_INFO.locationDisplay} · 15 Years of Academic Coaching
+      {/* 1. Full-Size Auto-Scrolling Hero Banner */}
+      <section className="border-b border-slate-200/80 dark:border-slate-800/80 bg-[#090D16]">
+        <div
+          onMouseEnter={() => setIsHeroPaused(true)}
+          onMouseLeave={() => setIsHeroPaused(false)}
+          className="relative w-full min-h-[440px] sm:min-h-[520px] lg:min-h-[580px] flex items-center overflow-hidden"
+        >
+          {/* Full-Bleed Auto-Scrolling Background Slides */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeHeroSlide.src}
+              initial={{opacity: 0, scale: 1.03}}
+              animate={{opacity: 1, scale: 1}}
+              exit={{opacity: 0}}
+              transition={{duration: 0.55, ease: [0.16, 1, 0.3, 1]}}
+              className="absolute inset-0 w-full h-full"
+            >
+              <SafeImage
+                src={activeHeroSlide.src}
+                alt={activeHeroSlide.alt}
+                className="w-full h-full object-cover"
+                fallbackTitle="Vision Academy Study Hall"
+              />
+            </motion.div>
+          </AnimatePresence>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#090D16]/75 to-transparent"
+          />
+
+          {/* Bottom Slide Caption & Indicators */}
+          <div className="absolute bottom-5 inset-x-0 z-10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+              <p className="text-xs sm:text-sm font-medium text-white/90 truncate">
+                {activeHeroSlide.caption}
               </p>
-
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#0F172A] dark:text-white leading-[1.12]">
-                Build Your Future With Vision Academy
-              </h1>
-
-              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-                Structured classroom coaching, concept mastery, and regular examination practice for
-                NEET, JEE, and KCET aspirants.
-              </p>
-
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('admission')}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold text-white bg-[#C81E1E] hover:bg-[#B91C1C] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C81E1E]"
-                >
-                  <span>Enquire &amp; Apply for Admission</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6">
-              <div
-                onMouseEnter={() => setIsHeroPaused(true)}
-                onMouseLeave={() => setIsHeroPaused(false)}
-                className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 aspect-[4/3]"
-              >
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeHeroSlide.src}
-                    initial={{opacity: 0, x: 24}}
-                    animate={{opacity: 1, x: 0}}
-                    exit={{opacity: 0, x: -24}}
-                    transition={{duration: 0.4, ease: [0.16, 1, 0.3, 1]}}
-                    className="w-full h-full"
-                  >
-                    <SafeImage
-                      src={activeHeroSlide.src}
-                      alt={activeHeroSlide.alt}
-                      className="w-full h-full object-cover"
-                      fallbackTitle="Vision Academy Study Hall"
+              <div className="flex items-center gap-2 shrink-0">
+                {HERO_BANNER_SLIDES.map((slide, idx) => {
+                  const isActive = idx === heroSlideIndex;
+                  return (
+                    <button
+                      key={slide.src}
+                      type="button"
+                      onClick={() => setHeroSlideIndex(idx)}
+                      aria-label={`View slide ${idx + 1}: ${slide.caption}`}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                        isActive ? 'w-7 bg-white' : 'w-2.5 bg-white/45 hover:bg-white/80'
+                      }`}
                     />
-                  </motion.div>
-                </AnimatePresence>
-
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/65 via-black/20 to-transparent"
-                />
-
-                <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between gap-3">
-                  <p className="text-xs font-medium text-white/95 truncate">
-                    {activeHeroSlide.caption}
-                  </p>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {HERO_BANNER_SLIDES.map((slide, idx) => {
-                      const isActive = idx === heroSlideIndex;
-                      return (
-                        <button
-                          key={slide.src}
-                          type="button"
-                          onClick={() => setHeroSlideIndex(idx)}
-                          aria-label={`View slide ${idx + 1}: ${slide.caption}`}
-                          className={`h-1.5 rounded-full transition-all duration-300 ${
-                            isActive ? 'w-5 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
-                          }`}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
+                  );
+                })}
               </div>
             </div>
           </div>
+        </div>
 
-          {/* 3. Academy Highlights (Verified Data Only) */}
-          <div className="mt-10 pt-8 border-t border-slate-200/80 dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* 3. Academy Highlights (Verified Data Only) */}
+        <div className="bg-slate-50 dark:bg-[#0B1220] border-t border-slate-200/80 dark:border-slate-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-2 lg:grid-cols-4 gap-6">
             <div>
               <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-white">
                 <AnimatedCounter target={15} suffix="+" />
@@ -284,9 +258,9 @@ export function HomePage({onNavigate}: HomePageProps) {
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#C81E1E] dark:text-red-400">
                   Academy Overview
                 </p>
-                <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
-                  Learn Today, Lead Tomorrow
-                </h2>
+                <h1 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white tracking-tight">
+                  Build Your Future With Vision Academy
+                </h1>
                 <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
                   With 15 years of academic continuity in {ACADEMY_INFO.locationDisplay}, Vision
                   Academy prepares aspiring medical and engineering students for NEET, JEE, and
@@ -411,19 +385,19 @@ export function HomePage({onNavigate}: HomePageProps) {
                       </div>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-[#C81E1E] dark:text-red-400">
+                    {/* <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-[#C81E1E] dark:text-red-400">
                       <span>View {course.title} Course Details</span>
                       <ArrowRight
                         className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"
                         aria-hidden="true"
                       />
-                    </div>
+                    </div> */}
                   </div>
                 </div>
               </button>
             ))}
           </div>
-
+          <AchieversSlideshow embedded onViewAllResults={() => onNavigate('achievers')} />
           {/* Program Formats: Long-Term & Crash Course */}
           <div className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-7 flex flex-col justify-between">
@@ -458,7 +432,7 @@ export function HomePage({onNavigate}: HomePageProps) {
                   </li>
                 </ul>
               </div>
-              <div className="mt-6">
+              {/* <div className="mt-6">
                 <button
                   type="button"
                   onClick={() => onNavigate('programs', {program: 'Long-Term'})}
@@ -467,7 +441,7 @@ export function HomePage({onNavigate}: HomePageProps) {
                   <span>View Long-Term Program</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
-              </div>
+              </div> */}
             </div>
 
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-7 flex flex-col justify-between">
@@ -502,7 +476,7 @@ export function HomePage({onNavigate}: HomePageProps) {
                   </li>
                 </ul>
               </div>
-              <div className="mt-6">
+              {/* <div className="mt-6">
                 <button
                   type="button"
                   onClick={() => onNavigate('programs', {program: 'Crash Course'})}
@@ -511,7 +485,7 @@ export function HomePage({onNavigate}: HomePageProps) {
                   <span>View Crash Course</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
-              </div>
+              </div> */}
             </div>
           </div>
         </div>
@@ -598,8 +572,7 @@ export function HomePage({onNavigate}: HomePageProps) {
         </div>
       </section>
 
-      {/* 7. Student Achievements & Results */}
-      <AchieversSlideshow onViewAllResults={() => onNavigate('achievers')} />
+      {/* 7. Student Achievements & Results moved inline above */}
 
       {/* 8. Faculty & Mentorship */}
       <section className="py-16 lg:py-20 bg-white dark:bg-[#090D16] border-t border-slate-200/80 dark:border-slate-800/80">

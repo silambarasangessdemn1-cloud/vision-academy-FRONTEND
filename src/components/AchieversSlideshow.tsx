@@ -6,6 +6,7 @@ import {SafeImage} from './SafeImage';
 
 interface AchieversSlideshowProps {
   onViewAllResults?: () => void;
+  embedded?: boolean;
 }
 
 type ExamFilter = 'ALL' | CourseOption;
@@ -17,7 +18,10 @@ const EXAM_TABS: {id: ExamFilter; label: string}[] = [
   {id: 'KCET', label: 'KCET'},
 ];
 
-export function AchieversSlideshow({onViewAllResults}: AchieversSlideshowProps = {}) {
+export function AchieversSlideshow({
+  onViewAllResults,
+  embedded = false,
+}: AchieversSlideshowProps = {}) {
   const [selectedExam, setSelectedExam] = useState<ExamFilter>('ALL');
 
   const filteredAchievers =
@@ -25,12 +29,8 @@ export function AchieversSlideshow({onViewAllResults}: AchieversSlideshowProps =
       ? ACHIEVERS_SLIDESHOW
       : ACHIEVERS_SLIDESHOW.filter((item) => item.exam === selectedExam);
 
-  return (
-    <section
-      aria-label="Vision Academy Student Results"
-      className="py-16 lg:py-20 bg-slate-50 dark:bg-[#0D1322] border-t border-slate-200/80 dark:border-slate-800/80"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  const content = (
+    <>
         {/* Section Header + Exam Filter Tabs */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl">
@@ -136,7 +136,26 @@ export function AchieversSlideshow({onViewAllResults}: AchieversSlideshowProps =
             </article>
           ))}
         </div>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div
+        aria-label="Vision Academy Student Results"
+        className="my-12 py-12 border-y border-slate-200/80 dark:border-slate-800/80"
+      >
+        {content}
       </div>
+    );
+  }
+
+  return (
+    <section
+      aria-label="Vision Academy Student Results"
+      className="py-16 lg:py-20 bg-slate-50 dark:bg-[#0D1322] border-t border-slate-200/80 dark:border-slate-800/80"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">{content}</div>
     </section>
   );
 }

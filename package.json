@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch server.ts",
+    "dev": "vite",
+    "dev:full": "tsx watch --ignore 'node_modules/**' --ignore 'src/**' --ignore 'dist/**' server.ts",
     "start": "node server.ts",
     "build": "vite build",
     "preview": "vite preview",
